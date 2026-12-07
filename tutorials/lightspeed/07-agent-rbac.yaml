@@ -1,0 +1,56 @@
+# Permissions the agent operator needs but does not create.
+# Source: https://github.com/openshift/lightspeed-agentic-operator/blob/main/docs/rbac.md
+#
+# 1. Read access for the agent's stage pods. The operator finds every
+#    ClusterRoleBinding that lists the lightspeed-agent service account and adds
+#    each stage's own service account to it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: lightspeed-agent-reader
+rules:
+- apiGroups: ["", "apps", "batch"]
+  resources: ["pods", "deployments", "replicasets", "statefulsets", "daemonsets", "events", "configmaps", "services", "jobs"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["pods/log"]
+  verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: lightspeed-agent-reader-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: lightspeed-agent-reader
+subjects:
+- kind: ServiceAccount
+  name: lightspeed-agent
+  namespace: openshift-lightspeed
+---
+# 2. The rights the operator may hand to the execution stage. Kubernetes lets
+#    the operator grant only what it holds itself. This binding holds them in
+#    the lightspeed-demo namespace only, so the agent can change nothing else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: lightspeed-agent-fixer
+rules:
+- apiGroups: ["", "apps"]
+  resources: ["configmaps", "deployments", "pods", "replicasets"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lightspeed-agent-fixer
+  namespace: lightspeed-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: lightspeed-agent-fixer
+subjects:
+- kind: ServiceAccount
+  name: lightspeed-agentic-operator-controller-manager
+  namespace: openshift-lightspeed

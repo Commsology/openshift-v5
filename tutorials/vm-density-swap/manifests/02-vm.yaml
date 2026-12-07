@@ -1,0 +1,41 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: ${NAME}
+  namespace: dens-demo
+spec:
+  runStrategy: Always
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: sno-v5b-host2.sno-v5b.ibmcloud.private
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 32Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinit
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          containerDisk:
+            image: quay.io/containerdisks/fedora:42
+        - name: cloudinit
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: fedora
+              ssh_authorized_keys:
+                - ${SSH_PUB_KEY}

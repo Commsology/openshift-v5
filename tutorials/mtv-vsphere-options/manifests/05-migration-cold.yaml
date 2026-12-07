@@ -1,0 +1,9 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Migration
+metadata:
+  name: opt-cold
+  namespace: openshift-mtv
+spec:
+  plan:
+    name: opt-cold
+    namespace: openshift-mtv

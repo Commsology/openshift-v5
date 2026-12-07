@@ -1,0 +1,13 @@
+apiVersion: agentic.openshift.io/v1alpha1
+kind: AgenticRun
+metadata:
+  name: fix-web
+  namespace: openshift-lightspeed
+spec:
+  request: "The web deployment in namespace lightspeed-demo has no ready pods. Find out why and fix it."
+  analysis:
+    agent: default
+  execution:
+    agent: default
+  verification:
+    agent: default

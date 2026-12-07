@@ -1,0 +1,64 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: NetworkMap
+metadata:
+  name: xlm-netmap
+  namespace: openshift-mtv
+spec:
+  map:
+  - source:
+      type: pod
+    destination:
+      type: pod
+  provider:
+    source:
+      name: host
+      namespace: openshift-mtv
+    destination:
+      name: sno-v5b
+      namespace: openshift-mtv
+---
+apiVersion: forklift.konveyor.io/v1beta1
+kind: StorageMap
+metadata:
+  name: xlm-storagemap
+  namespace: openshift-mtv
+spec:
+  map:
+  - source:
+      name: lvms-vg1
+    destination:
+      storageClass: lvms-vg1
+      accessMode: ReadWriteOnce
+  provider:
+    source:
+      name: host
+      namespace: openshift-mtv
+    destination:
+      name: sno-v5b
+      namespace: openshift-mtv
+---
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Plan
+metadata:
+  name: xlm-plan
+  namespace: openshift-mtv
+spec:
+  type: live
+  provider:
+    source:
+      name: host
+      namespace: openshift-mtv
+    destination:
+      name: sno-v5b
+      namespace: openshift-mtv
+  map:
+    network:
+      name: xlm-netmap
+      namespace: openshift-mtv
+    storage:
+      name: xlm-storagemap
+      namespace: openshift-mtv
+  targetNamespace: xlm-spike
+  vms:
+  - name: xlm-vm1
+    namespace: xlm-spike

@@ -1,0 +1,40 @@
+# Runs inside the UDN namespace, so it tests the same path that the MTV pods use.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: netcheck
+  namespace: mtv-udn-demo
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: netcheck
+      image: registry.access.redhat.com/ubi9/ubi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      command:
+        - bash
+        - -c
+        - |
+          where() {
+            for ip in $(getent ahostsv4 "$1" | awk '{print $1}' | sort -u); do
+              case $ip in
+                ${SOURCE_NET_PREFIX}*) echo "INSIDE  $1 $ip" ;;
+                *) echo "OUTSIDE $1 $ip" ;;
+              esac
+            done
+          }
+          port() { if timeout 5 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null; then echo "OPEN    $1:$2"; else echo "FAILED  $1:$2"; fi; }
+          where ${VCENTER_HOST}
+          port ${VCENTER_HOST} 443
+          for h in ${ESXI_HOSTS}; do
+            where "$h"
+            port "$h" 443
+            port "$h" 902
+          done

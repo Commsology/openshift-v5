@@ -1,0 +1,138 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mt-demo
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: mt-one
+  namespace: mt-demo
+  labels:
+    mt-demo-group: manual
+spec:
+  runStrategy: Always
+  dataVolumeTemplates:
+    - metadata:
+        name: mt-one-root
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: centos-stream9
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi
+  template:
+    metadata:
+      labels:
+        mt-demo-group: manual
+    spec:
+      readinessProbe:
+        guestAgentPing: {}
+        initialDelaySeconds: 30
+        periodSeconds: 5
+        failureThreshold: 3
+        successThreshold: 1
+      domain:
+        machine:
+          type: pc-q35-rhel8.6.0
+        cpu:
+          cores: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinit
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          dataVolume:
+            name: mt-one-root
+        - name: cloudinit
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: cloud-user
+              ssh_authorized_keys:
+                - ${SSH_PUB_KEY}
+              runcmd:
+                - systemctl enable --now qemu-guest-agent
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: mt-two
+  namespace: mt-demo
+  labels:
+    mt-demo-group: bulk
+spec:
+  runStrategy: Always
+  dataVolumeTemplates:
+    - metadata:
+        name: mt-two-root
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: centos-stream9
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi
+  template:
+    metadata:
+      labels:
+        mt-demo-group: bulk
+    spec:
+      readinessProbe:
+        guestAgentPing: {}
+        initialDelaySeconds: 30
+        periodSeconds: 5
+        failureThreshold: 3
+        successThreshold: 1
+      domain:
+        machine:
+          type: pc-q35-rhel8.6.0
+        cpu:
+          cores: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinit
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          dataVolume:
+            name: mt-two-root
+        - name: cloudinit
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: cloud-user
+              ssh_authorized_keys:
+                - ${SSH_PUB_KEY}
+              runcmd:
+                - systemctl enable --now qemu-guest-agent

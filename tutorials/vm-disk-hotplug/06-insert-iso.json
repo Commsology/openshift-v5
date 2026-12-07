@@ -1,0 +1,7 @@
+[
+  {
+    "op": "add",
+    "path": "/spec/template/spec/volumes/-",
+    "value": {"name": "cdrom", "dataVolume": {"name": "iso-core", "hotpluggable": true}}
+  }
+]

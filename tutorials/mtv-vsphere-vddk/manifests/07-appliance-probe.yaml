@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mtv-vddk-probe
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe
+  namespace: mtv-vddk-probe
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: registry.access.redhat.com/ubi9/ubi-minimal
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      command:
+        - bash
+        - -c
+        - |
+          # OPEN: a service answered. REFUSED: the host answered and nothing listens, so the route works.
+          # TIMEOUT: no answer, so the route or a firewall blocks the port.
+          t() {
+            timeout 5 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null
+            case $? in
+              0) echo "OPEN    $1:$2" ;;
+              124) echo "TIMEOUT $1:$2" ;;
+              *) echo "REFUSED $1:$2" ;;
+            esac
+          }
+          for p in 22 8443 10809 10810; do t ${PROBE_IP} $p; done

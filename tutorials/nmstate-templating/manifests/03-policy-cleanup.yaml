@@ -1,0 +1,26 @@
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: vm-bridge-cleanup
+spec:
+  nodeSelector:
+    node-role.kubernetes.io/worker: ""
+  capture:
+    # The port is found by the bridge it belongs to, because the gateway
+    # route no longer names the NIC after the bridge exists.
+    vm-port: interfaces.controller=="br-tmpl"
+  desiredState:
+    interfaces:
+      - name: br-tmpl
+        type: linux-bridge
+        state: absent
+      - name: "{{ capture.vm-port.interfaces.0.name }}"
+        type: ethernet
+        state: up
+        ipv4:
+          enabled: true
+          dhcp: true
+        ipv6:
+          enabled: true
+          dhcp: true
+          autoconf: true

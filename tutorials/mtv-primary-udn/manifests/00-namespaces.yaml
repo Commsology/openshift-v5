@@ -1,0 +1,15 @@
+# The target namespace. The label must be present when the namespace is created:
+# OVN-Kubernetes reads it once, at creation, to make the namespace use a primary UDN.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mtv-udn-demo
+  labels:
+    k8s.ovn.org/primary-user-defined-network: ""
+---
+# A second namespace on the default pod network, used only to show that
+# the UDN is isolated.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mtv-udn-outside

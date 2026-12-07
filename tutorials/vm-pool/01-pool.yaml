@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vm-pool-demo
+---
+apiVersion: pool.kubevirt.io/v1beta1
+kind: VirtualMachinePool
+metadata:
+  name: web
+  namespace: vm-pool-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      pool: web
+  scaleInStrategy:
+    proactive:
+      selectionPolicy:
+        sortPolicy: DescendingOrder
+  virtualMachineTemplate:
+    metadata:
+      labels:
+        pool: web
+    spec:
+      runStrategy: Always
+      dataVolumeTemplates:
+        - metadata:
+            name: root
+          spec:
+            sourceRef:
+              kind: DataSource
+              name: centos-stream9
+              namespace: openshift-virtualization-os-images
+            storage:
+              resources:
+                requests:
+                  storage: 30Gi
+      template:
+        metadata:
+          labels:
+            pool: web
+        spec:
+          readinessProbe:
+            httpGet:
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            failureThreshold: 3
+            successThreshold: 1
+          domain:
+            cpu:
+              cores: 1
+            memory:
+              guest: 2Gi
+            devices:
+              disks:
+                - name: rootdisk
+                  disk:
+                    bus: virtio
+                - name: cloudinit
+                  disk:
+                    bus: virtio
+              interfaces:
+                - name: default
+                  masquerade: {}
+          networks:
+            - name: default
+              pod: {}
+          volumes:
+            - name: rootdisk
+              dataVolume:
+                name: root
+            - name: cloudinit
+              cloudInitNoCloud:
+                userData: |
+                  #cloud-config
+                  runcmd:
+                    - mkdir -p /srv/www
+                    - hostname > /srv/www/index.html
+                    - systemd-run --unit=web-demo python3 -m http.server 8080 --directory /srv/www

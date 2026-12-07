@@ -1,0 +1,4 @@
+spec:
+  monitoring:
+    clusterHealthAnalyzer:
+      enabled: true

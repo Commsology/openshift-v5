@@ -1,0 +1,22 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: selinux-vm
+  namespace: selinux-demo
+spec:
+  runStrategy: Always
+  template:
+    spec:
+      domain:
+        devices:
+          disks:
+            - name: root
+              disk:
+                bus: virtio
+        resources:
+          requests:
+            memory: 512Mi
+      volumes:
+        - name: root
+          containerDisk:
+            image: quay.io/containerdisks/fedora:latest

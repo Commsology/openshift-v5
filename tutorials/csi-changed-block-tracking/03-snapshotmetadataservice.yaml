@@ -1,0 +1,8 @@
+apiVersion: cbt.storage.k8s.io/v1beta1
+kind: SnapshotMetadataService
+metadata:
+  name: openshift-storage.rbd.csi.ceph.com
+spec:
+  address: csi-snapshot-metadata.openshift-storage.svc:6443
+  audience: openshift-storage.rbd.csi.ceph.com
+  caCert: ${SERVICE_CA_B64}

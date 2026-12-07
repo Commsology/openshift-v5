@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: migtest
+  namespace: xlm-spike
+  annotations:
+    k8s.v1.cni.cncf.io/networks: sno-v5x-mig-test
+spec:
+  nodeName: sno-v5-host1.sno-v5.ibmcloud.private
+  containers:
+  - name: t
+    image: registry.access.redhat.com/ubi9/ubi:latest
+    command: ["bash","-c","dnf install -y -q iproute iputils nmap-ncat python3 >/tmp/dnf.log 2>&1; echo ready; sleep 36000"]
+    securityContext:
+      capabilities:
+        add: ["NET_RAW","NET_ADMIN"]

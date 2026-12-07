@@ -1,0 +1,3 @@
+[
+  {"op": "replace", "path": "/spec/template/spec/volumes/2/dataVolume/name", "value": "iso-core64"}
+]

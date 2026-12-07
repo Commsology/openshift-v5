@@ -1,0 +1,32 @@
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: vm-bridge-template
+spec:
+  nodeSelector:
+    node-role.kubernetes.io/worker: ""
+  capture:
+    # The route that uses the gateway of the VM subnet sno-v5b-vm-01.
+    vm-gw: routes.running.next-hop-address=="10.243.140.1"
+    # Every interface that carries that route.
+    vm-iface: interfaces.name==capture.vm-gw.routes.running.0.next-hop-interface
+    # Keep only a physical Ethernet port. br-ex is not one, so a match on
+    # the management gateway ends here with no interface.
+    vm-nic: capture.vm-iface | interfaces.type=="ethernet"
+  desiredState:
+    interfaces:
+      - name: br-tmpl
+        description: Linux bridge on the NIC found by the capture
+        type: linux-bridge
+        state: up
+        ipv4:
+          enabled: false
+        ipv6:
+          enabled: false
+        bridge:
+          options:
+            stp:
+              enabled: false
+          port:
+            - name: "{{ capture.vm-nic.interfaces.0.name }}"
+              vlan: {}

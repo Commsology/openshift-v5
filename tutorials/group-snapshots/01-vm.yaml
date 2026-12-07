@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vgs-demo
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: data1
+  namespace: vgs-demo
+  labels:
+    vgs-group: vgs-vm
+spec:
+  source:
+    blank: {}
+  storage:
+    storageClassName: ocs-storagecluster-cephfs
+    accessModes: [ReadWriteMany]
+    volumeMode: Filesystem
+    resources:
+      requests:
+        storage: 2Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: data2
+  namespace: vgs-demo
+  labels:
+    vgs-group: vgs-vm
+spec:
+  source:
+    blank: {}
+  storage:
+    storageClassName: ocs-storagecluster-cephfs
+    accessModes: [ReadWriteMany]
+    volumeMode: Filesystem
+    resources:
+      requests:
+        storage: 2Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: vgs-vm
+  namespace: vgs-demo
+spec:
+  runStrategy: Always
+  template:
+    spec:
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: data1
+              serial: data1
+              disk:
+                bus: virtio
+            - name: data2
+              serial: data2
+              disk:
+                bus: virtio
+            - name: cloudinit
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          containerDisk:
+            image: quay.io/containerdisks/fedora:latest
+        - name: data1
+          persistentVolumeClaim:
+            claimName: data1
+        - name: data2
+          persistentVolumeClaim:
+            claimName: data2
+        - name: cloudinit
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: fedora
+              ssh_authorized_keys:
+                - ${SSH_PUB_KEY}
+              write_files:
+                - path: /usr/local/bin/writer.sh
+                  permissions: "0755"
+                  content: |
+                    #!/bin/bash
+                    # Write a rising counter to data1, then the same counter to data2, forever.
+                    n=0
+                    while true; do
+                      n=$((n+1))
+                      v=$(printf '%012d' "$n")
+                      printf '%s' "$v" | dd of=/dev/disk/by-id/virtio-data1 bs=512 count=1 conv=sync,notrunc oflag=direct status=none
+                      printf '%s' "$v" | dd of=/dev/disk/by-id/virtio-data2 bs=512 count=1 conv=sync,notrunc oflag=direct status=none
+                    done

@@ -1,0 +1,43 @@
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: hotswap-host1
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: sno-v5b-host1.sno-v5b.ibmcloud.private
+  desiredState:
+    interfaces:
+      - name: hs-br-a
+        type: linux-bridge
+        state: absent
+      - name: hs-br-b
+        type: linux-bridge
+        state: absent
+      - name: hs-vx-a
+        type: vxlan
+        state: absent
+      - name: hs-vx-b
+        type: vxlan
+        state: absent
+---
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: hotswap-host2
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: sno-v5b-host2.sno-v5b.ibmcloud.private
+  desiredState:
+    interfaces:
+      - name: hs-br-a
+        type: linux-bridge
+        state: absent
+      - name: hs-br-b
+        type: linux-bridge
+        state: absent
+      - name: hs-vx-a
+        type: vxlan
+        state: absent
+      - name: hs-vx-b
+        type: vxlan
+        state: absent

@@ -1,0 +1,20 @@
+apiVersion: storage.k8s.io/v1
+kind: CSIDriver
+metadata:
+  name: selinux-standin.example.com
+spec:
+  attachRequired: false
+  seLinuxMount: true
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: selinux-standin-pv
+spec:
+  capacity: {storage: 1Gi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: selinux-standin
+  csi:
+    driver: selinux-standin.example.com
+    volumeHandle: selinux-standin-1

@@ -1,0 +1,90 @@
+# The Red Hat build of the server, run in the cluster. Set MCP_IMAGE first (step 1).
+# The server's own service account has no role bindings: every call runs with the
+# token the client sends.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openshift-mcp-server
+  namespace: mcp-demo
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openshift-mcp-server
+  namespace: mcp-demo
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: openshift-mcp-server-tls
+spec:
+  selector:
+    app: openshift-mcp-server
+  ports:
+  - name: https
+    port: 8443
+    targetPort: https
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openshift-mcp-server
+  namespace: mcp-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openshift-mcp-server
+  template:
+    metadata:
+      labels:
+        app: openshift-mcp-server
+    spec:
+      serviceAccountName: openshift-mcp-server
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: server
+        image: ${MCP_IMAGE}
+        command: ["/openshift-mcp-server", "--config", "/etc/mcp/config.toml"]
+        ports:
+        - name: https
+          containerPort: 8443
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: https
+            scheme: HTTPS
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: https
+            scheme: HTTPS
+          periodSeconds: 30
+        volumeMounts:
+        - name: config
+          mountPath: /etc/mcp
+          readOnly: true
+        - name: tls
+          mountPath: /etc/tls
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: config
+        configMap:
+          name: openshift-mcp-server-config
+      - name: tls
+        secret:
+          secretName: openshift-mcp-server-tls
+      - name: tmp
+        emptyDir: {}

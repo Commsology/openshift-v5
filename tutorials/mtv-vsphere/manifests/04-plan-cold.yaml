@@ -1,0 +1,25 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Plan
+metadata:
+  name: mtv-demo-cold
+  namespace: openshift-mtv
+spec:
+  type: cold
+  targetNamespace: mtv-demo
+  targetPowerState: "on"
+  provider:
+    source:
+      name: vcenter-lab
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+    network:
+      name: mtv-demo-net
+      namespace: openshift-mtv
+    storage:
+      name: mtv-demo-storage
+      namespace: openshift-mtv
+  vms:
+    - name: mtv-cold

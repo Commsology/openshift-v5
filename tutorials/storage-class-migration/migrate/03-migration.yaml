@@ -1,0 +1,9 @@
+apiVersion: migrations.kubevirt.io/v1alpha1
+kind: VirtualMachineStorageMigration
+metadata:
+  name: migrate-demo-to-file
+  namespace: migrate-demo
+spec:
+  virtualMachineStorageMigrationPlanRef:
+    name: migrate-demo-to-file
+    namespace: migrate-demo

@@ -1,0 +1,19 @@
+apiVersion: ols.openshift.io/v1alpha1
+kind: OLSConfig
+metadata:
+  name: cluster
+spec:
+  llm:
+    providers:
+      - name: watsonx
+        type: watsonx
+        url: https://eu-de.ml.cloud.ibm.com
+        projectID: <your-watsonx-project-id>
+        credentialsSecretRef:
+          name: watsonx-credentials
+        models:
+          - name: ibm/granite-4-h-small
+  ols:
+    defaultProvider: watsonx
+    defaultModel: ibm/granite-4-h-small
+    introspectionEnabled: true

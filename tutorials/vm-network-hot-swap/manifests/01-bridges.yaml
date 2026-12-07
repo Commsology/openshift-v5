@@ -1,0 +1,91 @@
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: hotswap-host1
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: sno-v5b-host1.sno-v5b.ibmcloud.private
+  desiredState:
+    interfaces:
+      - name: hs-vx-a
+        type: vxlan
+        state: up
+        mtu: 1450
+        vxlan:
+          id: 100
+          remote: 10.243.64.5
+          destination-port: 4789
+      - name: hs-br-a
+        type: linux-bridge
+        state: up
+        mtu: 1450
+        bridge:
+          options:
+            stp:
+              enabled: false
+          port:
+            - name: hs-vx-a
+      - name: hs-vx-b
+        type: vxlan
+        state: up
+        mtu: 1450
+        vxlan:
+          id: 200
+          remote: 10.243.64.5
+          destination-port: 4789
+      - name: hs-br-b
+        type: linux-bridge
+        state: up
+        mtu: 1450
+        bridge:
+          options:
+            stp:
+              enabled: false
+          port:
+            - name: hs-vx-b
+---
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: hotswap-host2
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: sno-v5b-host2.sno-v5b.ibmcloud.private
+  desiredState:
+    interfaces:
+      - name: hs-vx-a
+        type: vxlan
+        state: up
+        mtu: 1450
+        vxlan:
+          id: 100
+          remote: 10.243.128.17
+          destination-port: 4789
+      - name: hs-br-a
+        type: linux-bridge
+        state: up
+        mtu: 1450
+        bridge:
+          options:
+            stp:
+              enabled: false
+          port:
+            - name: hs-vx-a
+      - name: hs-vx-b
+        type: vxlan
+        state: up
+        mtu: 1450
+        vxlan:
+          id: 200
+          remote: 10.243.128.17
+          destination-port: 4789
+      - name: hs-br-b
+        type: linux-bridge
+        state: up
+        mtu: 1450
+        bridge:
+          options:
+            stp:
+              enabled: false
+          port:
+            - name: hs-vx-b

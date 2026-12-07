@@ -1,0 +1,9 @@
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: single-data2
+  namespace: vgs-demo
+spec:
+  volumeSnapshotClassName: ocs-storagecluster-cephfsplugin-snapclass
+  source:
+    persistentVolumeClaimName: data2

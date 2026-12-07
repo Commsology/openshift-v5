@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: snap1-copy
+  namespace: cbt-csi-demo
+spec:
+  storageClassName: ocs-storagecluster-ceph-rbd-virtualization
+  accessModes: [ReadWriteMany]
+  volumeMode: Block
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: data-snap-1
+  resources:
+    requests:
+      storage: 4Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: snap2-copy
+  namespace: cbt-csi-demo
+spec:
+  storageClassName: ocs-storagecluster-ceph-rbd-virtualization
+  accessModes: [ReadWriteMany]
+  volumeMode: Block
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: data-snap-2
+  resources:
+    requests:
+      storage: 4Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backup-target
+  namespace: cbt-csi-demo
+spec:
+  storageClassName: ocs-storagecluster-ceph-rbd
+  accessModes: [ReadWriteOnce]
+  volumeMode: Filesystem
+  resources:
+    requests:
+      storage: 8Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backup
+  namespace: cbt-csi-demo
+spec:
+  serviceAccountName: cbt-client
+  securityContext:
+    fsGroup: 1001
+  containers:
+    - name: backup
+      image: registry.access.redhat.com/ubi9/python-311:latest
+      command: ["/bin/sh", "-c", "sleep infinity"]
+      volumeMounts:
+        - name: scripts
+          mountPath: /scripts
+        - name: cbt-token
+          mountPath: /var/run/secrets/cbt
+        - name: target
+          mountPath: /backup
+      volumeDevices:
+        - name: snap1
+          devicePath: /dev/snap1
+        - name: snap2
+          devicePath: /dev/snap2
+  volumes:
+    - name: scripts
+      configMap:
+        name: cbt-client-script
+    - name: cbt-token
+      projected:
+        sources:
+          - serviceAccountToken:
+              path: token
+              audience: openshift-storage.rbd.csi.ceph.com
+              expirationSeconds: 3600
+    - name: target
+      persistentVolumeClaim:
+        claimName: backup-target
+    - name: snap1
+      persistentVolumeClaim:
+        claimName: snap1-copy
+    - name: snap2
+      persistentVolumeClaim:
+        claimName: snap2-copy

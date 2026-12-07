@@ -1,0 +1,28 @@
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: vm-bridge-no-match
+spec:
+  nodeSelector:
+    node-role.kubernetes.io/worker: ""
+  capture:
+    # 10.243.141.1 is not the gateway of any subnet this node uses.
+    vm-gw: routes.running.next-hop-address=="10.243.141.1"
+    vm-iface: interfaces.name==capture.vm-gw.routes.running.0.next-hop-interface
+    vm-nic: capture.vm-iface | interfaces.type=="ethernet"
+  desiredState:
+    interfaces:
+      - name: br-nomatch
+        type: linux-bridge
+        state: up
+        ipv4:
+          enabled: false
+        ipv6:
+          enabled: false
+        bridge:
+          options:
+            stp:
+              enabled: false
+          port:
+            - name: "{{ capture.vm-nic.interfaces.0.name }}"
+              vlan: {}

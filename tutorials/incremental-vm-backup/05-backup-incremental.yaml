@@ -1,0 +1,12 @@
+apiVersion: backup.kubevirt.io/v1alpha1
+kind: VirtualMachineBackup
+metadata:
+  name: backup-incr
+  namespace: cbt-demo
+spec:
+  source:
+    apiGroup: backup.kubevirt.io
+    kind: VirtualMachineBackupTracker
+    name: cbt-demo-tracker
+  mode: Push
+  pvcName: backup-target

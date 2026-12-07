@@ -1,0 +1,10 @@
+apiVersion: template.kubevirt.io/v1beta1
+kind: VirtualMachineTemplateRequest
+metadata:
+  name: make-centos-template
+  namespace: vm-templates-demo
+spec:
+  templateName: centos-marked
+  virtualMachineRef:
+    name: source-vm
+    namespace: vm-templates-demo

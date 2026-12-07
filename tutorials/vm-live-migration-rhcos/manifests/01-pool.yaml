@@ -1,0 +1,17 @@
+apiVersion: machineconfiguration.openshift.io/v1
+kind: MachineConfigPool
+metadata:
+  name: rhel9
+spec:
+  osImageStream:
+    name: rhel-9
+  machineConfigSelector:
+    matchExpressions:
+      - key: machineconfiguration.openshift.io/role
+        operator: In
+        values:
+          - worker
+          - rhel9
+  nodeSelector:
+    matchLabels:
+      node-role.kubernetes.io/rhel9: ""

@@ -1,0 +1,11 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Provider
+metadata:
+  name: sno-v5b
+  namespace: openshift-mtv
+spec:
+  type: openshift
+  url: https://api.sno-v5b.ibmcloud.private:6443
+  secret:
+    name: sno-v5b-provider-secret
+    namespace: openshift-mtv

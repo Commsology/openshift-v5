@@ -1,0 +1,40 @@
+# The namespace for the demo and the identity the AI client uses.
+# view: read access to workloads, routes, config maps, endpoint slices and the
+#   KubeVirt resources. It does not include secrets, exec, or any write verb.
+# cluster-monitoring-view: read access to metrics; the netedge metrics tool needs it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mcp-demo
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mcp-viewer
+  namespace: mcp-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: mcp-viewer-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+- kind: ServiceAccount
+  name: mcp-viewer
+  namespace: mcp-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: mcp-viewer-monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-monitoring-view
+subjects:
+- kind: ServiceAccount
+  name: mcp-viewer
+  namespace: mcp-demo

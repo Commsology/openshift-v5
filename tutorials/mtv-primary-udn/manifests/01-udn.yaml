@@ -1,0 +1,13 @@
+apiVersion: k8s.ovn.org/v1
+kind: UserDefinedNetwork
+metadata:
+  name: udn-lab
+  namespace: mtv-udn-demo
+spec:
+  topology: Layer2
+  layer2:
+    role: Primary
+    subnets:
+      - ${SOURCE_CIDR}
+    ipam:
+      lifecycle: Persistent

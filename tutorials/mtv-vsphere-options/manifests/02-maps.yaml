@@ -1,0 +1,38 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: NetworkMap
+metadata:
+  name: opt-net
+  namespace: openshift-mtv
+spec:
+  provider:
+    source:
+      name: opt-vcenter
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+    - source:
+        name: perf-test-segment
+      destination:
+        type: pod
+---
+apiVersion: forklift.konveyor.io/v1beta1
+kind: StorageMap
+metadata:
+  name: opt-storage-rwo
+  namespace: openshift-mtv
+spec:
+  provider:
+    source:
+      name: opt-vcenter
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+    - source:
+        name: workload_share_v0gzt
+      destination:
+        storageClass: lvms-vg1
+        accessMode: ReadWriteOnce

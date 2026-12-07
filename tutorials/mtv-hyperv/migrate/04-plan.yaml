@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hyperv-demo
+---
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Plan
+metadata:
+  name: hyperv-plan
+  namespace: openshift-mtv
+spec:
+  provider:
+    source: {name: hyperv-source, namespace: openshift-mtv}
+    destination: {name: host, namespace: openshift-mtv}
+  map:
+    network: {name: hyperv-netmap, namespace: openshift-mtv}
+    storage: {name: hyperv-storagemap, namespace: openshift-mtv}
+  targetNamespace: hyperv-demo
+  type: cold
+  vms:
+    - id: ${VM_ID}

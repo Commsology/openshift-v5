@@ -1,0 +1,29 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: NetworkMap
+metadata:
+  name: hyperv-netmap
+  namespace: openshift-mtv
+spec:
+  provider:
+    source: {name: hyperv-source, namespace: openshift-mtv}
+    destination: {name: host, namespace: openshift-mtv}
+  map:
+    - source:
+        id: ${NETWORK_ID}
+      destination:
+        type: pod
+---
+apiVersion: forklift.konveyor.io/v1beta1
+kind: StorageMap
+metadata:
+  name: hyperv-storagemap
+  namespace: openshift-mtv
+spec:
+  provider:
+    source: {name: hyperv-source, namespace: openshift-mtv}
+    destination: {name: host, namespace: openshift-mtv}
+  map:
+    - source:
+        id: storage-0
+      destination:
+        storageClass: lvms-vg1

@@ -1,0 +1,14 @@
+# A vSphere provider with no vddkInitImage: cold migration reads the disks over HTTPS.
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Provider
+metadata:
+  name: vcenter-udn
+  namespace: openshift-mtv
+spec:
+  type: vsphere
+  url: https://${VCENTER_HOST}/sdk
+  secret:
+    name: vcenter-udn
+    namespace: openshift-mtv
+  settings:
+    sdkEndpoint: vcenter

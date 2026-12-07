@@ -1,0 +1,11 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Provider
+metadata:
+  name: hyperv-source
+  namespace: openshift-mtv
+spec:
+  type: hyperv
+  url: ${HYPERV_IP}
+  secret:
+    name: hyperv-secret
+    namespace: openshift-mtv

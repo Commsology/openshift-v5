@@ -1,0 +1,16 @@
+# UNSUPPORTED: not in the MTV 5.0 documentation. The name must be <provider name>-copy-appliance-template.
+apiVersion: forklift.konveyor.io/v1beta1
+kind: CopyApplianceTemplate
+metadata:
+  name: vcenter-appliance-copy-appliance-template
+  namespace: openshift-mtv
+spec:
+  provider:
+    name: vcenter-appliance
+    namespace: openshift-mtv
+  baseDisk:
+    containerImage: registry.redhat.io/rhel9/rhel-guest-image:latest
+  templateName: vcenter-appliance-copy-appliance-template
+  datastore: workload_share_v0gzt
+  folder: /IBMCloud/vm/mtv-vddk-tutorial
+  network: perf-test-segment

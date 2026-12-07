@@ -1,0 +1,29 @@
+# Runs in the UDN namespace and asks the migrated guest's web server for the checksum file.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-${VM_NAME}
+  namespace: mtv-udn-demo
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: registry.access.redhat.com/ubi9/ubi-minimal
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      command:
+        - bash
+        - -c
+        - |
+          if timeout 10 bash -c 'exec 3<>/dev/tcp/${VM_IP}/8080 && printf "GET /payload.sha256 HTTP/1.0\r\n\r\n" >&3 && cat <&3'; then
+            echo "REACHED ${VM_IP}:8080"
+          else
+            echo "UNREACHABLE ${VM_IP}:8080"
+          fi

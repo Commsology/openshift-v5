@@ -1,0 +1,28 @@
+# Runs on the default pod network, outside the UDN. The first line is a control that must
+# succeed, so an unreachable second line is a result and not a broken probe.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-outside
+  namespace: mtv-udn-outside
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: registry.access.redhat.com/ubi9/ubi-minimal
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      command:
+        - bash
+        - -c
+        - |
+          port() { if timeout 10 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null; then echo "OPEN   $1:$2"; else echo "CLOSED $1:$2"; fi; }
+          port kubernetes.default.svc 443
+          port ${VM_IP} 8080

@@ -1,0 +1,73 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: xlm-vm1
+  namespace: xlm-spike
+spec:
+  runStrategy: Always
+  dataVolumeTemplates:
+  - metadata:
+      name: xlm-vm1-rootdisk
+    spec:
+      source:
+        registry:
+          url: docker://quay.io/containerdisks/fedora:latest
+      storage:
+        storageClassName: lvms-vg1
+        accessModes: [ReadWriteOnce]
+        volumeMode: Block
+        resources:
+          requests:
+            storage: 10Gi
+  template:
+    metadata:
+      labels:
+        kubevirt.io/domain: xlm-vm1
+    spec:
+      domain:
+        cpu:
+          cores: 2
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+          - name: rootdisk
+            disk:
+              bus: virtio
+          - name: cloudinit
+            disk:
+              bus: virtio
+          interfaces:
+          - name: default
+            masquerade: {}
+          rng: {}
+      networks:
+      - name: default
+        pod: {}
+      volumes:
+      - name: rootdisk
+        dataVolume:
+          name: xlm-vm1-rootdisk
+      - name: cloudinit
+        cloudInitNoCloud:
+          userData: |
+            #cloud-config
+            ssh_authorized_keys:
+            - <your SSH public key>
+            write_files:
+            - path: /usr/local/bin/xlm-counter.sh
+              permissions: '0755'
+              content: |
+                #!/bin/bash
+                while true; do echo "$(date +%s) $(cut -d' ' -f1 /proc/uptime) $(cat /proc/sys/kernel/random/boot_id)" >> /var/log/xlm-counter.log; sleep 1; done
+            - path: /etc/systemd/system/xlm-counter.service
+              content: |
+                [Unit]
+                Description=xlm counter
+                [Service]
+                ExecStart=/usr/local/bin/xlm-counter.sh
+                [Install]
+                WantedBy=multi-user.target
+            runcmd:
+            - [ sh, -c, "head -c 20000000 /dev/urandom > /root/marker.bin; sha256sum /root/marker.bin > /root/marker.sha256; echo xlm-marker-1 > /root/marker.txt; sync" ]
+            - [ systemctl, enable, --now, xlm-counter.service ]

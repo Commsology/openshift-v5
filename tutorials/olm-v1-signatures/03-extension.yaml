@@ -1,0 +1,15 @@
+apiVersion: olm.operatorframework.io/v1
+kind: ClusterExtension
+metadata:
+  name: node-maintenance
+spec:
+  namespace: openshift-workload-availability
+  source:
+    sourceType: Catalog
+    catalog:
+      packageName: node-maintenance-operator
+      channels:
+        - stable
+      selector:
+        matchLabels:
+          olm.operatorframework.io/metadata.name: openshift-redhat-operators

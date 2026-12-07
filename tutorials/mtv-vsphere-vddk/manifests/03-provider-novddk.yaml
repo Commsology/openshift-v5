@@ -1,0 +1,14 @@
+# A vSphere provider with no vddkInitImage: MTV reads the disks over HTTPS instead of VDDK.
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Provider
+metadata:
+  name: vcenter-novddk
+  namespace: openshift-mtv
+spec:
+  type: vsphere
+  url: https://${VCENTER_HOST}/sdk
+  secret:
+    name: vcenter-novddk
+    namespace: openshift-mtv
+  settings:
+    sdkEndpoint: vcenter

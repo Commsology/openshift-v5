@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: opt-block
+  namespace: mtv-opt-demo
+spec:
+  hard:
+    limits.memory: 6Gi

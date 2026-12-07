@@ -1,0 +1,4 @@
+spec:
+  featureGates: null
+  virtualization:
+    changedBlockTrackingLabelSelectors: null

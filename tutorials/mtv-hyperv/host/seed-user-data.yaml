@@ -1,0 +1,17 @@
+#cloud-config
+users:
+  - name: demo
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${SSH_PUB_KEY}
+package_update: true
+packages:
+  - linux-cloud-tools-virtual
+runcmd:
+  - [ systemctl, enable, --now, hv-kvp-daemon ]
+  - [ sh, -c, "mkdir -p /home/demo/data && dd if=/dev/urandom of=/home/demo/data/payload.bin bs=1M count=64 && echo 'written on Hyper-V before the migration' > /home/demo/data/note.txt && sha256sum /home/demo/data/payload.bin > /home/demo/data/payload.sha256 && chown -R demo:demo /home/demo/data && sync" ]
+# The package update can install a newer kernel; the Key-Value Pair daemon starts only after a restart on that kernel.
+power_state:
+  mode: reboot
+  condition: true

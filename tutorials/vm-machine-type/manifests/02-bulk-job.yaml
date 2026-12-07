@@ -1,0 +1,32 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kubevirt-api-lifecycle-automation
+  namespace: kubevirt-api-lifecycle-automation
+spec:
+  template:
+    spec:
+      containers:
+        - name: kubevirt-api-lifecycle-automation
+          image: ${LIFECYCLE_IMAGE}
+          imagePullPolicy: Always
+          env:
+            - name: MACHINE_TYPE_GLOB
+              value: "pc-q35-rhel8*"
+            - name: RESTART_REQUIRED
+              value: "true"
+            - name: NAMESPACE
+              value: "mt-demo"
+            - name: LABEL_SELECTOR
+              value: "mt-demo-group=bulk"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+      restartPolicy: Never
+      serviceAccountName: kubevirt-api-lifecycle-automation

@@ -1,0 +1,14 @@
+spec:
+  parameters:
+    - name: NAME
+      required: true
+      description: Name of the new VM
+    - name: INSTANCETYPE
+      value: u1.small
+      description: Cluster instance type, which sets CPU and memory
+  virtualMachine:
+    metadata:
+      name: ${NAME}
+    spec:
+      instancetype:
+        name: ${INSTANCETYPE}

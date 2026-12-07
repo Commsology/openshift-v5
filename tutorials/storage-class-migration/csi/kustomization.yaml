@@ -1,0 +1,79 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ibm-vpc-file-csi
+resources:
+- driver/deploy/kubernetes/manifests
+patches:
+- target:
+    kind: Secret
+    name: storage-secret-store
+  patch: |-
+    $patch: delete
+    apiVersion: v1
+    kind: Secret
+    metadata:
+      name: storage-secret-store
+- target:
+    kind: ConfigMap
+    name: cluster-info
+  patch: |-
+    $patch: delete
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: cluster-info
+- target:
+    kind: ConfigMap
+    name: ibm-cloud-provider-data
+  patch: |-
+    $patch: delete
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: ibm-cloud-provider-data
+- target:
+    kind: Deployment
+    name: ibm-vpc-file-csi-controller
+  patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: ibm-vpc-file-csi-controller
+    spec:
+      replicas: 1
+      template:
+        spec:
+          containers:
+          - name: csi-provisioner
+            image: registry.k8s.io/sig-storage/csi-provisioner:v5.2.0
+            imagePullPolicy: IfNotPresent
+          - name: csi-resizer
+            image: registry.k8s.io/sig-storage/csi-resizer:v1.13.2
+            imagePullPolicy: IfNotPresent
+          - name: csi-snapshotter
+            image: registry.k8s.io/sig-storage/csi-snapshotter:v8.5.0
+          - name: liveness-probe
+            image: registry.k8s.io/sig-storage/livenessprobe:v2.15.0
+          - name: iks-vpc-file-driver
+            image: image-registry.openshift-image-registry.svc:5000/ibm-vpc-file-csi/ibm-vpc-file-csi-driver:v2.0.43
+            imagePullPolicy: IfNotPresent
+- target:
+    kind: DaemonSet
+    name: ibm-vpc-file-csi-node
+  patch: |-
+    apiVersion: apps/v1
+    kind: DaemonSet
+    metadata:
+      name: ibm-vpc-file-csi-node
+    spec:
+      template:
+        spec:
+          containers:
+          - name: csi-driver-registrar
+            image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.13.0
+            imagePullPolicy: IfNotPresent
+          - name: liveness-probe
+            image: registry.k8s.io/sig-storage/livenessprobe:v2.15.0
+          - name: iks-vpc-file-node-driver
+            image: image-registry.openshift-image-registry.svc:5000/ibm-vpc-file-csi/ibm-vpc-file-csi-driver:v2.0.43
+            imagePullPolicy: IfNotPresent

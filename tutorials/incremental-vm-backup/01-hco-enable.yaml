@@ -1,0 +1,9 @@
+spec:
+  featureGates:
+    - name: incrementalBackup
+      state: Enabled
+  virtualization:
+    changedBlockTrackingLabelSelectors:
+      virtualMachineLabelSelector:
+        matchLabels:
+          cbt: "true"

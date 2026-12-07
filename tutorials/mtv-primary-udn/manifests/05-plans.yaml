@@ -1,0 +1,53 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Plan
+metadata:
+  name: udn-static
+  namespace: openshift-mtv
+spec:
+  type: cold
+  preserveStaticIPs: true
+  targetNamespace: mtv-udn-demo
+  targetPowerState: "on"
+  provider:
+    source:
+      name: vcenter-udn
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+    network:
+      name: udn-net
+      namespace: openshift-mtv
+    storage:
+      name: udn-storage
+      namespace: openshift-mtv
+  vms:
+    - name: udn-static
+---
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Plan
+metadata:
+  name: udn-dynamic
+  namespace: openshift-mtv
+spec:
+  type: cold
+  preserveStaticIPs: false
+  targetNamespace: mtv-udn-demo
+  targetPowerState: "on"
+  provider:
+    source:
+      name: vcenter-udn
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+    network:
+      name: udn-net
+      namespace: openshift-mtv
+    storage:
+      name: udn-storage
+      namespace: openshift-mtv
+  vms:
+    - name: udn-dynamic

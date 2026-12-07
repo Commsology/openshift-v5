@@ -1,0 +1,12 @@
+[
+  {
+    "op": "add",
+    "path": "/spec/template/spec/domain/devices/disks/-",
+    "value": {"name": "extradisk", "serial": "extradisk", "disk": {"bus": "scsi"}}
+  },
+  {
+    "op": "add",
+    "path": "/spec/template/spec/volumes/-",
+    "value": {"name": "extradisk", "dataVolume": {"name": "extra-disk", "hotpluggable": true}}
+  }
+]

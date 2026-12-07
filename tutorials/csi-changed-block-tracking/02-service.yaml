@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: csi-snapshot-metadata
+  namespace: openshift-storage
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: csi-snapshot-metadata-certs
+spec:
+  selector:
+    app: openshift-storage.rbd.csi.ceph.com-ctrlplugin
+  ports:
+    - name: snapshot-metadata
+      port: 6443
+      protocol: TCP
+      targetPort: 50051

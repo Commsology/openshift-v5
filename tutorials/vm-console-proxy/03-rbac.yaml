@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: console-user
+  namespace: console-proxy-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vnc-demo-only
+  namespace: console-proxy-demo
+rules:
+  - apiGroups: ["subresources.kubevirt.io"]
+    resources: ["virtualmachineinstances/vnc"]
+    resourceNames: ["demo"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vnc-demo-only
+  namespace: console-proxy-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vnc-demo-only
+subjects:
+  - kind: ServiceAccount
+    name: console-user
+    namespace: console-proxy-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: token-generate
+  namespace: console-proxy-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: token.kubevirt.io:generate
+subjects:
+  - kind: ServiceAccount
+    name: console-user
+    namespace: console-proxy-demo

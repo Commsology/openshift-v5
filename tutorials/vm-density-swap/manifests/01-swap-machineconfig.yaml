@@ -1,0 +1,45 @@
+apiVersion: machineconfiguration.openshift.io/v1
+kind: MachineConfig
+metadata:
+  labels:
+    machineconfiguration.openshift.io/role: worker
+  name: 90-worker-swap
+spec:
+  config:
+    ignition:
+      version: 3.5.0
+    systemd:
+      units:
+        - name: swap-provision.service
+          enabled: true
+          contents: |
+            [Unit]
+            Description=Provision and enable swap
+            ConditionFirstBoot=no
+            ConditionPathExists=!/var/tmp/swapfile
+
+            [Service]
+            Type=oneshot
+            Environment=SWAP_SIZE_MB=130000
+            ExecStart=/bin/sh -c "sudo fallocate -l ${SWAP_SIZE_MB}M /var/tmp/swapfile && \
+            sudo chmod 600 /var/tmp/swapfile && \
+            sudo mkswap /var/tmp/swapfile && \
+            sudo swapon /var/tmp/swapfile && \
+            free -h"
+
+            [Install]
+            RequiredBy=kubelet-dependencies.target
+        - name: swap-enable.service
+          enabled: true
+          contents: |
+            [Unit]
+            Description=Enable swap
+            ConditionFirstBoot=no
+            ConditionPathExists=/var/tmp/swapfile
+
+            [Service]
+            Type=oneshot
+            ExecStart=/bin/sh -c "sudo swapon /var/tmp/swapfile"
+
+            [Install]
+            RequiredBy=kubelet-dependencies.target

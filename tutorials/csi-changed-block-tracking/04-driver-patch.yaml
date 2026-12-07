@@ -1,0 +1,10 @@
+spec:
+  controllerPlugin:
+    volumes:
+      - mount:
+          mountPath: /tmp/certificates
+          name: tls-key
+        volume:
+          name: tls-key
+          secret:
+            secretName: csi-snapshot-metadata-certs

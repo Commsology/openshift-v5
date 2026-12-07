@@ -1,0 +1,41 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: owner-vm
+  namespace: small-demo
+spec:
+  runStrategy: Halted
+  dataVolumeTemplates:
+    - metadata:
+        name: keep-disk
+      spec:
+        source:
+          blank: {}
+        storage:
+          storageClassName: ibmc-vpc-file-vm
+          resources:
+            requests:
+              storage: 1Gi
+  template:
+    spec:
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 1Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: keepdisk
+              serial: keepdisk
+              disk:
+                bus: scsi
+      volumes:
+        - name: rootdisk
+          containerDisk:
+            image: quay.io/containerdisks/fedora:latest
+        - name: keepdisk
+          dataVolume:
+            name: keep-disk

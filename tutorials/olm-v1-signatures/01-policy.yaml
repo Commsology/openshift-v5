@@ -1,0 +1,15 @@
+apiVersion: config.openshift.io/v1
+kind: ClusterImagePolicy
+metadata:
+  name: olmv1-demo
+spec:
+  scopes:
+    - registry.redhat.io/workload-availability/node-maintenance-operator-bundle
+    - registry.redhat.io/workload-availability/node-maintenance-rhel9-operator
+  policy:
+    rootOfTrust:
+      policyType: PublicKey
+      publicKey:
+        keyData: ${POLICY_KEY}
+    signedIdentity:
+      matchPolicy: MatchRepository

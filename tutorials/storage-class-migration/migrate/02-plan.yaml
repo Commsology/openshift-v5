@@ -1,0 +1,17 @@
+apiVersion: migrations.kubevirt.io/v1alpha1
+kind: VirtualMachineStorageMigrationPlan
+metadata:
+  name: migrate-demo-to-file
+  namespace: migrate-demo
+spec:
+  retentionPolicy: keepSource
+  virtualMachines:
+    - name: migrate-demo
+      targetMigrationPVCs:
+        - volumeName: rootdisk
+          destinationPVC:
+            name: migrate-demo-root-file
+            storageClassName: ibmc-vpc-file-vm
+            accessModes:
+              - ReadWriteMany
+            volumeMode: Filesystem

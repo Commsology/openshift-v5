@@ -1,0 +1,187 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: hs-mover
+  namespace: hs-demo
+spec:
+  runStrategy: Always
+  template:
+    metadata:
+      labels:
+        hs-demo: hs-mover
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - sno-v5b-host2.sno-v5b.ibmcloud.private
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinit
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+            - name: lan
+              bridge: {}
+              macAddress: "02:00:00:00:10:10"
+      networks:
+        - name: default
+          pod: {}
+        - name: lan
+          multus:
+            networkName: net-a
+      volumes:
+        - name: rootdisk
+          containerDisk:
+            image: quay.io/containerdisks/fedora:42
+        - name: cloudinit
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: fedora
+              ssh_authorized_keys:
+                - ${SSH_PUB_KEY}
+            networkData: |
+              version: 2
+              ethernets:
+                lan:
+                  match:
+                    macaddress: "02:00:00:00:10:10"
+                  set-name: lan0
+                  addresses:
+                    - 10.100.1.10/24
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: hs-peer-a
+  namespace: hs-demo
+spec:
+  runStrategy: Always
+  template:
+    metadata:
+      labels:
+        hs-demo: hs-peer-a
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: sno-v5b-host1.sno-v5b.ibmcloud.private
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinit
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+            - name: lan
+              bridge: {}
+              macAddress: "02:00:00:00:10:11"
+      networks:
+        - name: default
+          pod: {}
+        - name: lan
+          multus:
+            networkName: net-a
+      volumes:
+        - name: rootdisk
+          containerDisk:
+            image: quay.io/containerdisks/fedora:42
+        - name: cloudinit
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: fedora
+              ssh_authorized_keys:
+                - ${SSH_PUB_KEY}
+            networkData: |
+              version: 2
+              ethernets:
+                lan:
+                  match:
+                    macaddress: "02:00:00:00:10:11"
+                  set-name: lan0
+                  addresses:
+                    - 10.100.1.11/24
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: hs-peer-b
+  namespace: hs-demo
+spec:
+  runStrategy: Always
+  template:
+    metadata:
+      labels:
+        hs-demo: hs-peer-b
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: sno-v5b-host2.sno-v5b.ibmcloud.private
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinit
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+            - name: lan
+              bridge: {}
+              macAddress: "02:00:00:00:10:12"
+      networks:
+        - name: default
+          pod: {}
+        - name: lan
+          multus:
+            networkName: net-b
+      volumes:
+        - name: rootdisk
+          containerDisk:
+            image: quay.io/containerdisks/fedora:42
+        - name: cloudinit
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: fedora
+              ssh_authorized_keys:
+                - ${SSH_PUB_KEY}
+            networkData: |
+              version: 2
+              ethernets:
+                lan:
+                  match:
+                    macaddress: "02:00:00:00:10:12"
+                  set-name: lan0
+                  addresses:
+                    - 10.100.1.12/24

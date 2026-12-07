@@ -1,0 +1,36 @@
+# The same settings with write tools on. Used only in step 8 and undone there.
+# Sources:
+# https://github.com/openshift/openshift-mcp-server/blob/main/docs/configuration.md
+# https://github.com/openshift/lightspeed-operator/blob/main/.ai/spec/what/ocpmcp.md
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-mcp-server-config
+  namespace: mcp-demo
+data:
+  config.toml: |
+    port = "8443"
+    tls_cert = "/etc/tls/tls.crt"
+    tls_key = "/etc/tls/tls.key"
+
+    # Offer tools that change things too, including delete tools.
+    read_only = false
+    disable_destructive = false
+
+    toolsets = ["core", "config", "kubevirt", "netedge"]
+
+    # Refuse a request that has no bearer token, and pass the token to the
+    # cluster, so the cluster decides what the caller may do.
+    require_oauth = true
+    skip_jwt_verification = true
+    cluster_auth_mode = "passthrough"
+
+    # Refuse these kinds even if the caller's token could read them.
+    [[denied_resources]]
+    group = ""
+    version = "v1"
+    kind = "Secret"
+
+    [[denied_resources]]
+    group = "rbac.authorization.k8s.io"
+    version = "v1"

@@ -1,0 +1,27 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ibmc-vpc-file-vm
+provisioner: vpc.file.csi.ibm.io
+mountOptions:
+- hard
+- nfsvers=4.1
+- sec=sys
+parameters:
+  profile: dp2
+  iops: "100"
+  billingType: hourly
+  encrypted: "false"
+  resourceGroup: ${SHARE_RG_ID}
+  isENIEnabled: "true"
+  securityGroupIDs: ${SG_ID}
+  subnetID: ${SUBNET_ID}
+  region: eu-de
+  zone: eu-de-1
+  tags: "owner:openshift-v5,purpose:storage-class-migration"
+  uid: "0"
+  gid: "0"
+  classVersion: "1"
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true

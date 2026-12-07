@@ -1,0 +1,14 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Provider
+metadata:
+  name: vcenter-lab
+  namespace: openshift-mtv
+spec:
+  type: vsphere
+  url: https://${VCENTER_HOST}/sdk
+  secret:
+    name: vcenter-lab
+    namespace: openshift-mtv
+  settings:
+    sdkEndpoint: vcenter
+    vddkInitImage: image-registry.openshift-image-registry.svc:5000/mtv-demo/vddk-build:9.0.0

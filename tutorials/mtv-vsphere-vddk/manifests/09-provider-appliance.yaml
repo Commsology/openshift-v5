@@ -1,0 +1,19 @@
+# UNSUPPORTED: the copyAppliance* settings are not in the MTV 5.0 documentation.
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Provider
+metadata:
+  name: vcenter-appliance
+  namespace: openshift-mtv
+spec:
+  type: vsphere
+  url: https://${VCENTER_HOST}/sdk
+  secret:
+    name: vcenter-appliance
+    namespace: openshift-mtv
+  settings:
+    sdkEndpoint: vcenter
+    copyApplianceDatastore: workload_share_v0gzt
+    copyApplianceFolder: /IBMCloud/vm/mtv-vddk-tutorial
+    copyApplianceNetwork: perf-test-segment
+    copyApplianceResourcePool: ${APPLIANCE_POOL}
+    copyApplianceNbdSsl: "false"

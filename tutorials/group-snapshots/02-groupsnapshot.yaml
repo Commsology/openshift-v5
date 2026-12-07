@@ -1,0 +1,11 @@
+apiVersion: groupsnapshot.storage.openshift.io/v1beta1
+kind: VolumeGroupSnapshot
+metadata:
+  name: vgs-vm-group
+  namespace: vgs-demo
+spec:
+  volumeGroupSnapshotClassName: ocs-storagecluster-cephfs-groupsnapclass
+  source:
+    selector:
+      matchLabels:
+        vgs-group: vgs-vm

@@ -1,0 +1,14 @@
+apiVersion: filerestore.kubevirt.io/v1alpha1
+kind: VirtualMachineFileRestore
+metadata:
+  name: restore-important
+  namespace: file-restore-demo
+spec:
+  target:
+    apiGroup: kubevirt.io
+    kind: VirtualMachine
+    name: restore-demo
+  source:
+    snapshot:
+      name: ${VOLUME_SNAPSHOT}
+  sourcePath: /home/cloud-user/data/important.bin

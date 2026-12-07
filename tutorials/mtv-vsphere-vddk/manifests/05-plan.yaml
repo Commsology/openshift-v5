@@ -1,0 +1,25 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Plan
+metadata:
+  name: ${PLAN}
+  namespace: openshift-mtv
+spec:
+  type: ${TYPE}
+  targetNamespace: mtv-vddk-demo
+  targetPowerState: "on"
+  provider:
+    source:
+      name: ${PROVIDER}
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+    network:
+      name: ${PROVIDER}-net
+      namespace: openshift-mtv
+    storage:
+      name: ${PROVIDER}-storage
+      namespace: openshift-mtv
+  vms:
+    - name: ${VM_NAME}

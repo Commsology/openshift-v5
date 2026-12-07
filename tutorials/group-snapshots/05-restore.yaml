@@ -1,0 +1,135 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: group-data1
+  namespace: vgs-demo
+spec:
+  storageClassName: ocs-storagecluster-cephfs
+  accessModes: [ReadWriteMany]
+  volumeMode: Filesystem
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: ${GROUP_SNAP_DATA1}
+  resources:
+    requests:
+      storage: 3Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: group-data2
+  namespace: vgs-demo
+spec:
+  storageClassName: ocs-storagecluster-cephfs
+  accessModes: [ReadWriteMany]
+  volumeMode: Filesystem
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: ${GROUP_SNAP_DATA2}
+  resources:
+    requests:
+      storage: 3Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: single-data1
+  namespace: vgs-demo
+spec:
+  storageClassName: ocs-storagecluster-cephfs
+  accessModes: [ReadWriteMany]
+  volumeMode: Filesystem
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: single-data1
+  resources:
+    requests:
+      storage: 3Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: single-data2
+  namespace: vgs-demo
+spec:
+  storageClassName: ocs-storagecluster-cephfs
+  accessModes: [ReadWriteMany]
+  volumeMode: Filesystem
+  dataSource:
+    apiGroup: snapshot.storage.k8s.io
+    kind: VolumeSnapshot
+    name: single-data2
+  resources:
+    requests:
+      storage: 3Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: vgs-check
+  namespace: vgs-demo
+spec:
+  runStrategy: Always
+  template:
+    spec:
+      domain:
+        cpu:
+          cores: 1
+        memory:
+          guest: 2Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: group-data1
+              serial: group-data1
+              disk:
+                bus: virtio
+            - name: group-data2
+              serial: group-data2
+              disk:
+                bus: virtio
+            - name: single-data1
+              serial: single-data1
+              disk:
+                bus: virtio
+            - name: single-data2
+              serial: single-data2
+              disk:
+                bus: virtio
+            - name: cloudinit
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          containerDisk:
+            image: quay.io/containerdisks/fedora:latest
+        - name: group-data1
+          persistentVolumeClaim:
+            claimName: group-data1
+        - name: group-data2
+          persistentVolumeClaim:
+            claimName: group-data2
+        - name: single-data1
+          persistentVolumeClaim:
+            claimName: single-data1
+        - name: single-data2
+          persistentVolumeClaim:
+            claimName: single-data2
+        - name: cloudinit
+          cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              user: fedora
+              ssh_authorized_keys:
+                - ${SSH_PUB_KEY}

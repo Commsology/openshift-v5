@@ -1,0 +1,26 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Conversion
+metadata:
+  name: opt-warm-inspection
+  namespace: openshift-mtv
+  labels:
+    conversion-type: DeepInspection
+    vmID: ${VM_MOREF}
+spec:
+  type: DeepInspection
+  connection:
+    secret:
+      name: opt-vcenter
+      namespace: openshift-mtv
+  diskEncryption:
+    type: LUKS
+    secret:
+      name: opt-luks
+      namespace: openshift-mtv
+  targetNamespace: mtv-opt-demo
+  vddkImage: image-registry.openshift-image-registry.svc:5000/mtv-opt-demo/vddk-build:9.0.0
+  xfsCompatibility: false
+  vm:
+    id: ${VM_MOREF}
+    name: opt-warm
+    type: vsphere

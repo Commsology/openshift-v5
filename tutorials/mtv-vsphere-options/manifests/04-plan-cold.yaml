@@ -1,0 +1,32 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Plan
+metadata:
+  name: opt-cold
+  namespace: openshift-mtv
+spec:
+  type: cold
+  targetNamespace: mtv-opt-demo
+  targetPowerState: "on"
+  provider:
+    source:
+      name: opt-vcenter
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+    network:
+      name: opt-net
+      namespace: openshift-mtv
+    storage:
+      name: opt-storage-rwo
+      namespace: openshift-mtv
+  vms:
+    - name: opt-cold
+      excludeDisks:
+        - scsi0:1
+      enableNestedVirtualization: false
+      luks:
+        kind: Secret
+        name: opt-luks
+        namespace: openshift-mtv

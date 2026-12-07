@@ -1,0 +1,17 @@
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Plan
+metadata:
+  name: hv-precopy
+  namespace: openshift-mtv
+spec:
+  provider:
+    source: {name: hyperv-source, namespace: openshift-mtv}
+    destination: {name: host, namespace: openshift-mtv}
+  map:
+    network: {name: hv-precopy-netmap, namespace: openshift-mtv}
+    storage: {name: hv-precopy-storagemap, namespace: openshift-mtv}
+  targetNamespace: mtv-hv-precopy
+  type: cold
+  preCopySourceDisks: true
+  vms:
+    - id: ${VM_ID}

@@ -1,0 +1,38 @@
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: ibm-vpc-file-csi-driver
+  namespace: ibm-vpc-file-csi
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: ibm-vpc-file-csi-driver
+  namespace: ibm-vpc-file-csi
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/IBM/ibm-vpc-file-csi-driver.git
+      ref: v2.0.43
+    dockerfile: |
+      FROM golang:1.26.10 AS build
+      WORKDIR /src
+      COPY . .
+      RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -a \
+          -ldflags '-X main.vendorVersion=vpcFileDriver-v2.0.43 -extldflags "-static"' \
+          -o /out/ibm-vpc-file-csi-driver ./cmd/
+      FROM ubuntu:24.04
+      RUN apt-get update && \
+          apt-get install -y --no-install-recommends nfs-common udev ca-certificates xfsprogs && \
+          apt-get clean
+      COPY --from=build /out/ibm-vpc-file-csi-driver /home/ibm-csi-drivers/ibm-vpc-file-csi-driver
+      USER 2121:2121
+      ENTRYPOINT ["/home/ibm-csi-drivers/ibm-vpc-file-csi-driver"]
+  strategy:
+    type: Docker
+    dockerStrategy: {}
+  output:
+    to:
+      kind: ImageStreamTag
+      name: ibm-vpc-file-csi-driver:v2.0.43

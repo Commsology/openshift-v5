@@ -1,0 +1,3 @@
+metadata:
+  annotations:
+    platform.kubevirt.io/enable-kubevirt-metrics-exporter: "true"

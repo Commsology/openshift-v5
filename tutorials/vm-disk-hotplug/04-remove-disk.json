@@ -1,0 +1,4 @@
+[
+  {"op": "remove", "path": "/spec/template/spec/domain/devices/disks/3"},
+  {"op": "remove", "path": "/spec/template/spec/volumes/2"}
+]
