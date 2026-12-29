@@ -5,7 +5,6 @@ Each tutorial runs one new feature of Red Hat OpenShift 5 and OpenShift Virtuali
 By the end of this page you will have:
 
 - the list of feature tutorials, grouped by area and in a reading order;
-- a pointer to the tutorials to start with;
 - the one feature whose tutorial is blocked on OpenShift Virtualization 5.0.0.
 
 ![Eight areas of tutorials: platform, AI operations, security, and networking and storage sit in the OpenShift 5 cluster, which OpenShift Virtualization runs on; migration with MTV moves VMs from VMware, Hyper-V or another cluster into running VMs, which backup and restore protects and managing VMs controls.](images/README.drawio.svg)

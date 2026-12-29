@@ -84,7 +84,7 @@ OpenShift Dev Spaces 3.31, OpenShift GitOps 1.22 (its Argo CD console plug-in is
 
 ## Test backlog
 
-The table lists the features that can be tried on the test clusters. The test clusters are a single-node cluster, a two-node cluster, a three-node cluster with OpenShift Data Foundation and, for the in-place update, a 4.22 cluster that has since been deleted. Items 12 onwards were added after checking the cluster and the add-on release notes.
+The table lists the features that can be tried on the test clusters. The test clusters are a single-node cluster, a two-node cluster, a three-node cluster with OpenShift Data Foundation and, for the in-place update, a 4.22 cluster that has since been deleted. The three-node cluster was destroyed on 16 November 2026. Items 12 onwards were added after checking the cluster and the add-on release notes.
 
 Table 1. Features chosen for testing, with the result
 
@@ -113,7 +113,7 @@ Table 1. Features chosen for testing, with the result
 | 21 | Role aggregation opt-out (preview) | VM rights are granted on purpose instead of being added to the default roles. Turns off again cleanly | Yes | [Done](../tutorials/role-aggregation-opt-out/README.md) |
 | 22 | Storage class migration for VMs | Moves a stopped VM's disks to another storage class. On 5.0.0 a disk made from `dataVolumeTemplates` with a `sourceRef` was rebuilt from the golden image and its data lost | Yes, with IBM Cloud File Storage as the target | [Done](../tutorials/storage-class-migration/README.md) |
 | 23 | MTV 5.0 migration types and providers | Live migration type, conversion-only plans, Hyper-V provider, vSphere copy offload | vSphere cold and warm: yes, over Transit Gateway. Hyper-V cold: yes, with a Windows host on a VPC virtual server. `live` and copy offload: no | vSphere: [Done](../tutorials/mtv-vsphere/README.md). Hyper-V: [Done](../tutorials/mtv-hyperv/host.md) |
-| 24 | Live migration between clusters | Moves a running VM from one cluster to another | Yes: a second single-node cluster, `the two-node cluster`, was built for it  | [Done](../tutorials/mtv-cross-cluster-live/README.md) |
+| 24 | Live migration between clusters | Moves a running VM from one cluster to another | Yes: a second single-node cluster was built for it, which later gained a node and became the two-node cluster | [Done](../tutorials/mtv-cross-cluster-live/README.md) |
 | 25 | Project default network for VMs | A namespace setting picks the network that VMs created in the console join; `oc apply` ignores it | Yes | [Done](../tutorials/project-default-network/README.md) |
 | 26 | MTV 5.0 VDDK upload and copy appliance | Upload the VDDK archive in the provider wizard. Unsupported copy appliance for cold migration with no VDDK | Yes: cold with VDDK, cold without VDDK and cold with the copy appliance on the single-node cluster | [Done](../tutorials/mtv-vsphere-vddk/README.md) |
 | 27 | Deprecated machine types `pc-q35-rhel7` and `rhel8` | Red Hat deprecates the old VM machine types in 5.0. Move VMs to `pc-q35-rhel9.8.0` by hand or with the bulk Job; each move restarts the VM | Yes: VMs on `pc-q35-rhel8.6.0`, moved and rolled back on the single-node cluster | [Done](../tutorials/vm-machine-type/README.md) |

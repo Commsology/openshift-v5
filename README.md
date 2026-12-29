@@ -6,7 +6,7 @@ This is not an IBM product and not a Red Hat product. It is not supported by IBM
 
 ## Status
 
-The tutorials were run in November 2026. They ran on single-node and three-node OpenShift 5.0 clusters on IBM Cloud, and some used OpenShift Data Foundation 4.22. The output shown in each tutorial comes from those runs, so names, addresses and timings in your cluster will differ. Two features could not be run: native VM templates (a product defect in 5.0.0) and the SELinux mount readiness alert (no storage driver supports it yet). The page `docs/whats-new.md` lists what is new in OpenShift 5, what was tried and what was not.
+The tutorials were run in November 2026. They ran on single-node, two-node and three-node OpenShift 5.0 clusters on IBM Cloud, and some used OpenShift Data Foundation 4.22. The output shown in each tutorial comes from those runs, so names, addresses and timings in your cluster will differ. One feature could not be run: native VM templates (a product defect in 5.0.0). The SELinux mount readiness tutorial uses a stand-in storage driver, because no driver on the test cluster supports the mount option. The page `docs/whats-new.md` lists what is new in OpenShift 5, what was tried and what was not.
 
 ## What is here
 

@@ -68,7 +68,7 @@ openshift-storage.cephfs.csi.ceph.com-ctrlplugin                 csi-cephfsplugi
 openshift-storage.rbd.csi.ceph.com-ctrlplugin                    csi-rbdplugin,csi-provisioner,csi-resizer,csi-attacher,csi-snapshotter,csi-addons,csi-omap-generator,log-rotator
 ```
 
-Look at the output. ODF created one group snapshot class, `ocs-storagecluster-cephfs-groupsnapclass`, and it uses the API group `groupsnapshot.storage.openshift.io`. The OpenShift group `groupsnapshot.storage.k8s.io` holds no class. The CephFS controller pod has a second snapshot sidecar, `ex-csi-snapshotter`. The RBD controller pod does not. So on this cluster the group snapshot path that ODF ships is CephFS. The tutorial uses CephFS volumes for the VM data disks. [Limits on RBD](#limits-on-rbd) says what happened with RBD.
+Look at the output. ODF created one group snapshot class, `ocs-storagecluster-cephfs-groupsnapclass`, and it uses the API group `groupsnapshot.storage.openshift.io`. The upstream Kubernetes group `groupsnapshot.storage.k8s.io` holds no class. The CephFS controller pod has a second snapshot sidecar, `ex-csi-snapshotter`. The RBD controller pod does not. So on this cluster the group snapshot path that ODF ships is CephFS. The tutorial uses CephFS volumes for the VM data disks. [Limits on RBD](#limits-on-rbd) says what happened with RBD.
 
 <!-- ev: odf-group-class -->
 <!-- ev: cephfs-ex-sidecar -->

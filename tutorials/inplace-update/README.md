@@ -41,15 +41,16 @@ Bold labels are created or changed in this tutorial. Grey labels were already th
 
 You need:
 
-- A single-node OpenShift 4.22 cluster at 4.22.17 or later with no workloads that you cannot lose. The `fast-5.0` channel offers 5.0.1 from 4.22.17 to 4.22.22. The update to 5.0.1 restarts the node, so the API and every workload stop for the restart.
+- A single-node OpenShift 4.22 cluster at a version from 4.22.17 to 4.22.22, with no workloads that you cannot lose. The `fast-5.0` channel offers 5.0.1 from 4.22.17 to 4.22.22. The update to 5.0.1 restarts the node, so the API and every workload stop for the restart.
 - `oc` 4.22 or later and `jq` on your workstation. Point `KUBECONFIG` at the kubeconfig file for the cluster.
 - The cluster nodes can reach `quay.io`, `registry.redhat.io` and `api.openshift.com`, or your mirror registry. The update downloads about 1.5 GB of images to the node.
+- No existing `openshift-storage` namespace. Step 5 creates it and the clean-up deletes it.
 - At least 20 GB free on the node's root file system for the update and the etcd backup.
 - The files for this tutorial, in the folder `tutorials/inplace-update`. Download them from this page as [openshift-v5-inplace-update.tar.gz](../../openshift-v5-inplace-update.tar.gz), unpack it, and run the commands from the folder it makes.
 
 The tutorial creates one backup directory on the node. It changes the channel of the cluster and starts the update, and Red Hat does not support a rollback. Run it first on a cluster that you can rebuild.
 
-Set the variable, then run every command from any folder.
+Set the variable, then run every command from the folder of this tutorial.
 
 ```sh
 export KUBECONFIG=<path to the kubeconfig file of the 4.22 cluster>
@@ -167,7 +168,7 @@ community-operators   registry.redhat.io/redhat/community-operator-index:v4.22
 redhat-operators      registry.redhat.io/redhat/redhat-operator-index:v4.22
 ```
 
-The Operator `lvms-operator.v4.22.0` is `Succeeded` on the `stable-4.22` channel, and all three catalogs use the `v4.22` tag. Run the first command again if the Operator is not yet listed, because the install takes about a minute. Operators installed from `redhat-operators`, `certified-operators` or `community-operators` need a channel that the `v5.0` catalog serves. Check each one in the console under **Ecosystem**, **Installed Operators**, or read its channels with `oc get packagemanifest <name> -n openshift-marketplace`. The packages in the 5.0 catalog are visible only after the update.
+The Operator `lvms-operator.v4.22.0` is `Succeeded` on the `stable-4.22` channel, and all three catalogs use the `v4.22` tag. Run the `oc get csv` command again if the Operator is not yet listed, because the install takes about a minute. Operators installed from `redhat-operators`, `certified-operators` or `community-operators` need a channel that the `v5.0` catalog serves. Check each one in the console under **Ecosystem**, **Installed Operators**, or read its channels with `oc get packagemanifest <name> -n openshift-marketplace`. The packages in the 5.0 catalog are visible only after the update.
 <!-- ev: operators-before -->
 
 ## Step 6: Back up etcd

@@ -10,6 +10,7 @@ REGION="eu-de"
 ZONE="eu-de-1"
 RG="openshift-v5-rg"
 VPC="my-vpc"
+PGW_SUBNET="worker-subnet-01"
 SUBNET_CIDR="10.243.20.0/24"
 PROFILE="bx3d-4x20"
 IMAGE="ibm-windows-server-2025-full-standard-amd64-18"
@@ -32,7 +33,7 @@ fi
 VPC_ID=$(ibmcloud is vpc "$VPC" --output json | jq -r '.id')
 KEY_ID=$(ibmcloud is key-create "$PREFIX-key" @"$STATE_DIR/key.pub" --resource-group-name "$RG" --output json | jq -r '.id')
 IMAGE_ID=$(ibmcloud is images --visibility public --output json | jq -r --arg n "$IMAGE" '.[]|select(.name==$n)|.id')
-PGW_ID=$(ibmcloud is subnet worker-subnet-01 --output json | jq -r '.public_gateway.id')
+PGW_ID=$(ibmcloud is subnet "$PGW_SUBNET" --output json | jq -r '.public_gateway.id')
 
 SG_ID=$(ibmcloud is security-group-create "$PREFIX-sg" "$VPC_ID" --resource-group-name "$RG" --output json | jq -r '.id')
 for port in 22 445 3389 5986; do

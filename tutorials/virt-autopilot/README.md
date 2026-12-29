@@ -184,7 +184,7 @@ Look at the output. Three subscriptions exist: `cluster-logging`, `loki-operator
 
 ## Step 5: Remove the leftover logging stack
 
-Use this step only on a cluster where logging was half-enabled, . Every delete uses `--ignore-not-found`, and the forwarder delete runs only when its resource type exists, so a cluster without these objects passes through it and prints nothing. Remove these, in this order:
+Use this step only on a cluster where logging was half-enabled. Every delete uses `--ignore-not-found`, and the forwarder delete runs only when its resource type exists, so a cluster without these objects passes through it, and the delete commands print nothing. Remove these, in this order:
 
 - The ClusterLogForwarder `instance`, the `logging` UIPlugin and the `collector` service account.
 - The `cluster-logging` and `loki-operator` subscriptions and their cluster service versions.

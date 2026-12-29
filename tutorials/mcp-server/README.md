@@ -44,6 +44,7 @@ You need:
 - A cluster running OpenShift 5.0 with OpenShift Virtualization installed, and `oc` logged in as a cluster administrator. The administrator identity is used only to set up and remove the demo.
 - A workstation that reaches the cluster's application routes. If your cluster is reachable only over a VPN, connect it first.
 - Outbound access from the cluster to `registry.redhat.io`.
+- A default storage class, and the `fedora` boot source in `openshift-virtualization-os-images`.
 - Claude Code installed and signed in.
 - `python3` and `envsubst` on your workstation.
 

@@ -77,6 +77,8 @@ unset GOVC_RESOURCE_POOL GOVC_DATACENTER GOVC_FOLDER GOVC_NETWORK GOVC_CLUSTER
 
 `LUKS_PASSPHRASE` is a throwaway value for a disk that holds one marker file. `WORK` is a temporary folder for the SSH key and the cloud-init images. The VDDK files go in a subfolder of it, so the image build uploads nothing else. The clean-up removes it. The `unset` line clears `GOVC_` defaults left by other sessions, which send clones to the wrong resource pool.
 
+The commands and manifests use the datacenter `IBMCloud`, the template `/IBMCloud/vm/perf-test/fedora-cloud-template`, the datastore `workload_share_v0gzt` and the network `perf-test-segment`. Replace each with yours.
+
 Run the commands from `tutorials/mtv-vsphere-options`. Download the files for this tutorial from this page: [openshift-v5-mtv-vsphere-options.tar.gz](../../openshift-v5-mtv-vsphere-options.tar.gz). Unpack it and run the commands from the folder it makes.
 
 ## Step 1: Create the two source VMs in vCenter
@@ -109,7 +111,7 @@ Name:           opt-cold
   Power state:  poweredOff
 ```
 
-Look at the output. `opt-cold` has three disks, the root disk and the two 1 GiB disks, and is `poweredOff`. `opt-warm` is `poweredOn` with its cloud-init disk still attached. A cold migration reads a powered-off VM and MTV expects no CD drive on it, so the loop removed the drive after VMware Tools reported running. VMware Tools starts after the cloud-init commands, so the marker files exist by then. Quote the `*` in a path: zsh stops with "no matches found" on an unquoted glob.
+Look at the output. `opt-cold` has three disks, the root disk and the two 1 GiB disks, and is `poweredOff`. `opt-warm` is `poweredOn` with its cloud-init disk still attached. A cold migration reads a powered-off VM and MTV expects no CD drive on it, so the `govc device.remove` command removed the drive after VMware Tools reported running. VMware Tools starts after the cloud-init commands, so the marker files exist by then. Quote the `*` in a path: zsh stops with "no matches found" on an unquoted glob.
 
 ## Step 2: Create the provider and the maps
 
@@ -122,7 +124,7 @@ oc apply -f manifests/00-namespace.yaml
 mkdir $WORK/vddk-build
 tar -xzf $VDDK_TARBALL -C $WORK/vddk-build
 chmod -R a+rX $WORK/vddk-build/vmware-vix-disklib-distrib
-cp ../mtv-vsphere/vddk/Dockerfile $WORK/vddk-build/Dockerfile
+printf '%s\n' 'FROM registry.access.redhat.com/ubi9/ubi-minimal:latest' 'COPY vmware-vix-disklib-distrib /vmware-vix-disklib-distrib' 'RUN mkdir -p /opt' 'ENTRYPOINT ["cp", "-r", "/vmware-vix-disklib-distrib", "/opt"]' > $WORK/vddk-build/Dockerfile
 oc new-build --name vddk-build --binary --strategy=docker --to=vddk-build:9.0.0 -n mtv-opt-demo
 oc start-build vddk-build --from-dir=$WORK/vddk-build --follow -n mtv-opt-demo
 govc about.cert -show > $WORK/vcenter.pem
@@ -415,7 +417,7 @@ imagestream.image.openshift.io/vddk   image-registry.openshift-image-registry.sv
 0
 ```
 
-The listing shows only this page's objects when nothing else uses MTV. Only the provider `host` remains in `openshift-mtv`, the build config `vddk` and image stream `vddk` that MTV owns are still listed, and the three counts are `0`. The `oc get plan` line also lists the Hyper-V conversion records from earlier tutorials if they still exist.
+The listing shows no object from this page. Only the provider `host` remains in `openshift-mtv`, the build config `vddk` and image stream `vddk` that MTV owns are still listed, and the three counts are `0`. The `oc get plan` line also lists the Hyper-V conversion records from earlier tutorials if they still exist.
 
 ## Next steps
 

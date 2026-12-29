@@ -35,6 +35,7 @@ Bold labels are created on this page; grey labels are already there.
 You need:
 
 - `oc` logged in to your cluster as a cluster administrator.
+- `jq` on your workstation.
 - The OpenShift web console of your cluster open, signed in as a cluster administrator.
 - The `centos-stream9` bootable volume in the `openshift-virtualization-os-images` project, which OpenShift Virtualization 5.0 provides.
 - About 120 GiB of free space in the thin pool of the storage class that holds VM disks. Volumes are thin, so most of it stays unused.

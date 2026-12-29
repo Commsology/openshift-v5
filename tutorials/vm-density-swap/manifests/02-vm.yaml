@@ -8,7 +8,7 @@ spec:
   template:
     spec:
       nodeSelector:
-        kubernetes.io/hostname: sno-v5b-host2.sno-v5b.ibmcloud.private
+        kubernetes.io/hostname: ${NODE}
       domain:
         cpu:
           cores: 1

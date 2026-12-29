@@ -81,7 +81,8 @@ The cluster role has these rules (Red Hat lists the same rules in [Install KubeV
 
 | Resources | Verbs | What the service uses it for |
 |-----------|-------|------------------------------|
-| `virtualmachines`, `virtualmachineinstances` and their `status` (`kubevirt.io`) | `get`, `list`, `watch`, `patch`, `update` | Read VMs for the system list and the power state; edit the VM to attach media |
+| `virtualmachines`, `virtualmachineinstances` (`kubevirt.io`) | `get`, `list`, `watch`, `patch`, `update` | Read VMs for the system list and the power state; edit the VM to attach media |
+| Their `status` (`kubevirt.io`) | `get`, `list`, `watch`, `patch` | Read VM status |
 | `virtualmachines/start`, `/stop`, `/restart` (`kubevirt.io`) | `create` | Power operations |
 | `virtualmachineinstances/pause`, `/unpause` (`subresources.kubevirt.io`) | `create`, `update` | Pause and resume |
 | `persistentvolumeclaims` | `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` | Volumes for the virtual media |
@@ -284,7 +285,7 @@ pod/copy-iso-demo-bootiso-1794595510-807785-1794595510   0/1     Pending       0
 pod/virt-launcher-demo-hmw84                             3/3     Terminating   0          25s
 ```
 
-The `202 Accepted` response is a Redfish `Task`. The `Inserted` loop takes about two minutes, because the PVC binds after 83 seconds. When the loop ends, the `VirtualMedia/Cd` resource shows:
+The `202 Accepted` response is a Redfish `Task`. The `Inserted` loop ends when the PVC binds, which took 83 seconds. When the loop ends, the `VirtualMedia/Cd` resource shows:
 
 ```json
 {
@@ -298,7 +299,7 @@ The VM lists the volumes `rootdisk cdrom0`, and the last command prints the name
 
 <!-- ev: insert-media -->
 
-`Inserted` becomes `true` when the PVC binds. That happens before the copy pod has finished copying the ISO. Wait until the last command no longer lists a `copy-iso` pod, or lists it as `Completed`, before you boot the VM from the ISO. Run `oc get pod -n redfish-demo` to see the pod status.
+`Inserted` becomes `true` when the PVC binds. That happens before the copy pod has finished copying the ISO. Before you boot the VM from the ISO, run `oc get pod -n redfish-demo` and wait until the `copy-iso` pod is gone or shows `Completed`.
 
 <!-- ev: inserted-before-copy -->
 

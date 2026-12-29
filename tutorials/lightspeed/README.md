@@ -68,8 +68,13 @@ You need:
 - A cluster running OpenShift 5.0 or later, `oc` logged in as a cluster administrator, and the web console open in a browser.
 - Outbound access from the cluster to `registry.redhat.io` and to your watsonx.ai endpoint.
 - A watsonx.ai project that has a watsonx.ai Runtime instance associated with it. See [Creating a project](https://dataplatform.cloud.ibm.com/docs/content/wsj/manage-data/create-project.html) and [Setting up the watsonx.ai Runtime service](https://www.ibm.com/docs/en/software-hub/5.1.x?topic=setup-watsonxai-runtime).
-- A service ID that is a member of that project, and an API key for the service ID. See [Creating a service ID](https://cloud.ibm.com/docs/account?topic=account-serviceids) and [Creating an API key](https://cloud.ibm.com/docs/account?topic=account-userapikey).
-- A secret named `watsonx-credentials` in the namespace `openshift-lightspeed`, with the API key in the key `apitoken`. To make it, create a watsonx.ai project and a service ID that is a member of the project, create an API key for the service ID, and store the key in the secret.
+- A service ID that is a member of that project, and an API key for the service ID. See [Creating a service ID](https://cloud.ibm.com/docs/iam?topic=iam-serviceids) and [Creating an API key](https://cloud.ibm.com/docs/iam?topic=iam-serviceidapikeys).
+- A secret named `watsonx-credentials` in the namespace `openshift-lightspeed`, with the API key in the key `apitoken`. To make it, create a watsonx.ai project and a service ID that is a member of the project, create an API key for the service ID, and store the key in the secret with these two commands. The second waits for you to paste the API key and does not show it.
+
+```sh
+oc create namespace openshift-lightspeed
+read -rs APITOKEN; oc create secret generic watsonx-credentials -n openshift-lightspeed --from-literal=apitoken="$APITOKEN"; unset APITOKEN
+```
 
 The manifest `02-olsconfig-watsonx.yaml` holds the region `eu-de`, the placeholder `<your-watsonx-project-id>` and the model `ibm/granite-4-h-small`. Replace the region and the project ID with yours.
 
@@ -229,7 +234,7 @@ pod/lightspeed-rhokp-579659fc64-f9vs7                                 1/1     Te
 
 The operator's custom resource definitions stay on the cluster after the operator is removed. List them with `oc get crd | grep -E 'ols.openshift.io|agentic.openshift.io'`; delete them with `oc delete crd <name>` only if no other work uses them.
 
-To remove the secret and the namespace too, and the watsonx.ai resources behind them, delete the service ID with its key, the watsonx.ai project and the service instances that you created for this tutorial.
+To remove the secret and the namespace too, run `oc delete namespace openshift-lightspeed`. To remove the watsonx.ai resources behind them, delete the service ID with its key, the watsonx.ai project and the service instances that you created for this tutorial.
 
 ## Next steps
 
@@ -247,6 +252,6 @@ To remove the secret and the namespace too, and the watsonx.ai resources behind 
 - Analyzing update risk and status using AI: [https://github.com/openshift/openshift-docs/blob/main/modules/update-assessment-ai.adoc](https://github.com/openshift/openshift-docs/blob/main/modules/update-assessment-ai.adoc)
 - IBM watsonx: Creating a project: [https://dataplatform.cloud.ibm.com/docs/content/wsj/manage-data/create-project.html](https://dataplatform.cloud.ibm.com/docs/content/wsj/manage-data/create-project.html)
 - IBM Software Hub: Setting up the watsonx.ai Runtime service: [https://www.ibm.com/docs/en/software-hub/5.1.x?topic=setup-watsonxai-runtime](https://www.ibm.com/docs/en/software-hub/5.1.x?topic=setup-watsonxai-runtime)
-- IBM Cloud: Creating a service ID: [https://cloud.ibm.com/docs/account?topic=account-serviceids](https://cloud.ibm.com/docs/account?topic=account-serviceids)
-- IBM Cloud: Creating an API key: [https://cloud.ibm.com/docs/account?topic=account-userapikey](https://cloud.ibm.com/docs/account?topic=account-userapikey)
+- IBM Cloud: Creating a service ID: [https://cloud.ibm.com/docs/iam?topic=iam-serviceids](https://cloud.ibm.com/docs/iam?topic=iam-serviceids)
+- IBM Cloud: Creating an API key: [https://cloud.ibm.com/docs/iam?topic=iam-serviceidapikeys](https://cloud.ibm.com/docs/iam?topic=iam-serviceidapikeys)
 - IBM Developer: Deploy and configure Red Hat OpenShift Lightspeed with IBM watsonx Runtime: [https://developer.ibm.com/tutorials/deploy-configure-red-hat-openshift-lightspeed/](https://developer.ibm.com/tutorials/deploy-configure-red-hat-openshift-lightspeed/)

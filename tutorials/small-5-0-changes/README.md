@@ -86,7 +86,7 @@ datavolume.cdi.kubevirt.io/scratch-default condition met
 ```
 
 <!-- ev: scratch-target-class -->
-The first line names the scratch PVC and shows `ibmc-vpc-file-vm`, the class of the target volume, and not `lvms-vg1`, the default class. The scratch PVC was `ReadWriteOnce` (RWO) and 11382292480 bytes (10856Mi). The last line is the `oc wait` message that the DataVolume `scratch-default` met its condition. <!-- ev: file-class-rounding -->
+The first line names the scratch PVC and shows `ibmc-vpc-file-vm`, the class of the target volume, and not `lvms-vg1`, the default class. The scratch PVC was `ReadWriteOnce` (RWO) and 11382292480 bytes (10855Mi). The last line is the `oc wait` message that the DataVolume `scratch-default` met its condition. <!-- ev: file-class-rounding -->
 The file storage class rounds sizes up: the target PVC `scratch-default` is 11Gi for the 10Gi import. Check that CDI deleted the scratch PVC after the import. The first `oc get pvc` right after the wait can also list a `prime-<uid>` PVC on the same volume, with extra columns. CDI deletes it within about a minute, so run the command again if it appears:
 
 ```sh
@@ -119,7 +119,7 @@ datavolume.cdi.kubevirt.io/scratch-override condition met
 ```
 
 <!-- ev: scratch-override -->
-The scratch PVC was `ReadWriteOnce`, 11382292480 bytes (10856Mi), on `lvms-vg1`, while its target volume stayed on `ibmc-vpc-file-vm`. <!-- ev: override-not-reverted -->
+The scratch PVC was `ReadWriteOnce`, 11382292480 bytes (10855Mi), on `lvms-vg1`, while its target volume stayed on `ibmc-vpc-file-vm`. <!-- ev: override-not-reverted -->
 The HyperConverged operator did not revert the override within 4 minutes. Now remove the field and check that the cluster is back to its earlier state:
 
 ```sh
@@ -133,7 +133,7 @@ hyperconverged.hco.kubevirt.io/kubevirt-hyperconverged patched
 |
 ```
 
-The patch removes the whole `spec.storage` object, which is correct only because `scratchSpaceStorageClass` is its only field. The first command prints the line `|`, which means the field is empty. The loop is a plain shell loop because macOS has no `timeout` command. It ends when the CDI configuration holds no calculated class, or after 60 checks 2 seconds apart (2 minutes). `oc wait` cannot wait for an empty value. The loop prints nothing.
+The patch removes the whole `spec.storage` object, which is correct only because `scratchSpaceStorageClass` is its only field. The second command prints the line `|`, which means the field is empty. The loop is a plain shell loop because macOS has no `timeout` command. It ends when the CDI configuration holds no calculated class, or after 60 checks 2 seconds apart (2 minutes). `oc wait` cannot wait for an empty value. The loop prints nothing.
 
 ## Step 4: Delete a VM and try to keep its detached disk
 

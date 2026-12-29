@@ -38,7 +38,7 @@ By the end of this tutorial you will have:
 
 You need:
 
-- Part 1 finished up to step 8, with the driver running and the storage class `ibmc-vpc-file-vm` present. Part 1 shows the cost of the shares.
+- Part 1 finished up to step 8, and the first block of its "Clean-up" section run, with the driver running and the storage class `ibmc-vpc-file-vm` present. Part 1 shows the cost of the shares.
 - `oc` logged in to your cluster as a cluster administrator.
 - `virtctl` 1.9 or later, and `envsubst`, `ssh` and `ssh-keygen` on your workstation.
 - `ibmcloud` logged in with the `vpc-infrastructure` plugin, to check the share. `<RESOURCE_GROUP>` in the commands is the resource group in which part 1 made the driver create shares.

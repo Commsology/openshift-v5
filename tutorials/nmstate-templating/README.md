@@ -43,7 +43,7 @@ You need:
 <!-- ev: tp-status -->
 - The Kubernetes NMState Operator installed, with an `nmstate` instance. Applying policies that use dynamic matching and templating is a Technology Preview feature in OpenShift 5.0 ([Red Hat: example policy configurations that use dynamic matching and templating](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/kubernetes_nmstate/k8s-nmstate-updating-node-network-config#virt-example-dynamic-matching-templating_k8s-nmstate-updating-node-network-config)). The Red Hat guides for 4.21 and 4.22 carry the same Technology Preview notice, so the feature is not new in 5.0.
 - A node with a NIC that is not used for cluster management, on its own VM subnet. In the captured output that is the second NIC. The first NIC carries the management network and is a port of the Open vSwitch bridge `br-ex`. Do not change it: the node, the API and the console depend on it.
-- `jq` on your workstation.
+- `jq` and `python3` on your workstation.
 
 Run the commands from `tutorials/nmstate-templating`. Download the files for this tutorial from this page: [openshift-v5-nmstate-templating.tar.gz](../../openshift-v5-nmstate-templating.tar.gz). Unpack it and run the commands from the folder it makes.
 
@@ -189,7 +189,7 @@ sno-v5b-host1.sno-v5b.ibmcloud.private.vm-bridge-template   Available   1s      
 ```
 
 <!-- ev: join-removes-ipv4 -->
-The VM NIC lost its IPv4 address when it became a port, so the second default route from Step 1, with metric 100, is gone. The management default route through `br-ex` stays. A network attachment definition of type `bridge` can now attach VMs to `br-tmpl`.
+The VM NIC lost its IPv4 address when it became a port, so the second default route from Step 1, with metric 102, is gone. The management default route through `br-ex` stays. A network attachment definition of type `bridge` can now attach VMs to `br-tmpl`.
 
 <!-- ev: no-degraded -->
 The policy stayed `Available` with `Degraded` set to `False` when read 5 and 15 minutes after it became `Available`.
@@ -248,7 +248,7 @@ oc get nns "$NODE" -o json | jq '[.status.currentState.interfaces[] | select(.na
 The node state is updated a few seconds after the policy reports `Available`, so the loop waits until `br-tmpl` is gone from it before the Ethernet list is read.
 
 <!-- ev: cleanup-restores-dhcp -->
-The Ethernet list shows the management NIC with controller `br-ex`, and the VM NIC with no controller and a DHCP address on the VM subnet, as in Step 1. The VM NIC's default route returns through `<VM_GATEWAY>`; its metric can differ from the 100 in Step 1. The last command prints `0`.
+The Ethernet list shows the management NIC with controller `br-ex`, and the VM NIC with no controller and a DHCP address on the VM subnet, as in Step 1. The VM NIC's default route returns through `<VM_GATEWAY>`; its metric can differ from the value in Step 1. The last command prints `0`.
 
 ```text
 enp173s0np0	br-ex	none

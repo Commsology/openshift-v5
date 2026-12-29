@@ -104,7 +104,7 @@ Look at the output. The five IDs print their first 12 characters and none is emp
 
 ## Step 2: Create the service ID, its access and a key
 
-Create a service ID with the narrowest access the driver needs. It gets the Editor role on VPC Infrastructure Services in your resource group, where the shares and their mount target interfaces are created. In the shared `Default` group it gets Editor only on the one subnet the mount targets use and on the node's security group, and Viewer on the VPC and the bare metal server. It also gets Viewer on both resource groups. The script saves the API key to a file only you can read and never prints it. Read the script before you run it, and change the service ID name and the IDs at its top to your own.
+Create a service ID with the narrowest access the driver needs. It gets the Editor role on VPC Infrastructure Services in your resource group, where the shares and their mount target interfaces are created. In the shared `Default` group it gets Editor only on the one subnet the mount targets use and on the node's security group, Operator on the VPC and Viewer on the bare metal server. It also gets Viewer on both resource groups. The script saves the API key to a file only you can read and never prints it. Read the script before you run it. Change `SID`, the resource group `openshift-v5-rg` (two places), the server name filter `sno-v5` and the key file name to your own.
 
 ```sh
 bash csi/create-service-id.sh
@@ -123,7 +123,7 @@ Viewer resourceType=resource-group,resource=e6c4b05343e5...,accountId=...
 Viewer resourceType=resource-group,resource=67eb9986b19a...,accountId=...
 ```
 
-Look at the last seven lines: the service ID has seven policies, and only the first three can change anything.
+Look at the last seven lines: the service ID has seven policies, and only the three Editor policies and the VPC policy can change anything. This output was captured while the VPC role was still Viewer. With Viewer, the driver could not create a share, so the script now grants Operator, and your output shows `Operator` on the `vpcId` line.
 
 ## Step 3: Label the node
 
@@ -258,6 +258,8 @@ Create a storage class for dp2 shares at 100 IOPS, the smallest size and speed t
 
 CDI creates a `StorageProfile` for the new class. The profile does not know that NFS supports `ReadWriteMany`, so set it.
 
+Before you apply it, change `region` and `zone` in `csi/03-storageclass.yaml` to your `<REGION>` and `<ZONE>`.
+
 ```sh
 envsubst < csi/03-storageclass.yaml | oc apply -f -
 for i in $(seq 1 30); do oc get storageprofile ibmc-vpc-file-vm >/dev/null 2>&1 && break; sleep 2; done
@@ -332,7 +334,7 @@ oc delete namespace ibm-vpc-file-csi --wait=true
 oc patch configs.imageregistry.operator.openshift.io cluster --type merge -p '{"spec":{"managementState":"Removed","storage":{"emptyDir":null}}}'
 oc label node "$NODE" failure-domain.beta.kubernetes.io/region- topology.kubernetes.io/region- failure-domain.beta.kubernetes.io/zone- topology.kubernetes.io/zone- ibm-cloud.kubernetes.io/vpc-instance-id- ibm-cloud.kubernetes.io/worker-id- ibm-cloud.kubernetes.io/machine-type-
 ibmcloud iam service-id-delete <SERVICE_ID> -f
-rm -r csi/driver
+rm -rf csi/driver
 rm -f <KEY_FILE>
 unset NODE SERVER_ID VPC_ID SUBNET_ID SG_ID SHARE_RG_ID ACCOUNT_ID
 ibmcloud is shares --resource-group-name <RESOURCE_GROUP>
@@ -341,7 +343,7 @@ ibmcloud iam service-ids | grep -c <SERVICE_ID>
 
 <!-- output: pending -->
 
-Check that the share list is empty and that both counts are `0`.
+Check that the share list is empty and that the count is `0`.
 
 ## Next steps
 

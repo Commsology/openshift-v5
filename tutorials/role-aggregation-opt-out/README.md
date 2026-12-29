@@ -79,7 +79,7 @@ Ask the cluster what `vm-user` can do. Define a helper that runs the three check
 SA=system:serviceaccount:rbac-demo:vm-user
 vmcheck() {
   for q in "create virtualmachines.kubevirt.io" "update virtualmachines/start.subresources.kubevirt.io" "create configmaps"; do
-    printf '%-62s %s\n' "$q" "$(oc auth can-i $q -n rbac-demo --as=$SA)"
+    printf '%-62s %s\n' "$q" "$(oc auth can-i "${q%% *}" "${q#* }" -n rbac-demo --as=$SA)"
   done
 }
 vmcheck
@@ -146,7 +146,7 @@ yes
 
 <!-- ev: rights-before-after -->
 
-Look at the output. The VM checks now say `no` and the config map check still says `yes`: `vm-user` kept its other `edit` rights and lost only the VM rights. The last line shows whether the volume rights of the storage component were also removed.
+Look at the output. The VM checks now say `no` and the config map check still says `yes`: `vm-user` kept its other `edit` rights and lost only the VM rights. The last line says `yes`: the volume rights of the storage component were not removed.
 
 ## Step 6: Grant VM rights on purpose
 

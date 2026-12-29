@@ -42,7 +42,7 @@ You need:
 - `oc` logged in to your cluster as a cluster administrator.
 - `virtctl` 1.9 or later on your workstation. If `virtctl version --client` fails, download it from the cluster: in the console, select the question mark icon, then **Command line tools**, then the `virtctl` link for your system.
 - `envsubst`, `ssh` and `ssh-keygen` on your workstation.
-- A storage class that gives filesystem-mode volumes. `lvms-vg1` does. No snapshot support or CSI changed block tracking is needed.
+- A default storage class that gives filesystem-mode volumes, such as `lvms-vg1`. No snapshot support or CSI changed block tracking is needed.
 - About 100 GiB of free space in the `lvms-vg1` thin pool. Volumes are thin, so most of it stays unused.
 
 Run the commands from `tutorials/incremental-vm-backup`. Download the files for this tutorial from this page: [openshift-v5-incremental-vm-backup.tar.gz](../../openshift-v5-incremental-vm-backup.tar.gz). Unpack it and run the commands from the folder it makes.

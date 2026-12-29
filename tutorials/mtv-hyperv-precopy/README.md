@@ -6,7 +6,7 @@ Run an MTV 5.0 Hyper-V plan with preCopySourceDisks and see what it changes. It 
 
 Time: 30 minutes
 
-**In MTV 5.0.0 (Developer Preview), `preCopySourceDisks` does not copy the disks while the source VM runs.** <!-- ev: dev-preview-status --> The plan powers the VM off first (the pipeline steps `StorePowerState`, `PowerOffSource` and `WaitForPowerOff`). <!-- ev: off-before-copy --> Then an init container converts the VHDX file to a raw block PVC, and virt-v2v customises the guest. <!-- ev: init-container-copy --> On the same host and guest, the source VM was off for 3 minutes 29 seconds with the field set and 2 minutes 42 seconds without it, so the field added about 47 seconds. <!-- ev: slower-than-cold --> What the field changes is where the disk lands: as a raw block PVC, written by an init container before conversion.
+**In MTV 5.0.0 (Developer Preview), `preCopySourceDisks` does not copy the disks while the source VM runs.** <!-- ev: dev-preview-status --> The plan powers the VM off first (the plan phases `StorePowerState`, `PowerOffSource` and `WaitForPowerOff`). <!-- ev: off-before-copy --> Then an init container converts the VHDX file to a raw block PVC, and virt-v2v customises the guest. <!-- ev: init-container-copy --> On the same host and guest, the source VM was off for 3 minutes 29 seconds with the field set and 2 minutes 42 seconds without it, so the field added about 47 seconds. <!-- ev: slower-than-cold --> What the field changes is where the disk lands: as a raw block PVC, written by an init container before conversion.
 
 This page builds on [Build a Hyper-V host on IBM Cloud VPC as a migration source](../mtv-hyperv/host.md) and [Migrate a Hyper-V VM to OpenShift Virtualization with MTV](../mtv-hyperv/README.md).
 

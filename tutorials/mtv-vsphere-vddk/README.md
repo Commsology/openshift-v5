@@ -44,7 +44,7 @@ Bold labels are created on this page; grey labels were already there.
 You need:
 
 - `oc` logged in to your single-node OpenShift 5.0 cluster as a cluster administrator, with MTV 5.0 installed in `openshift-mtv`, and the OpenShift web console open in a browser.
-- `virtctl` 1.9 or later, `govc`, `envsubst`, `openssl`, `ssh-keygen` and `python3` on your workstation.
+- `virtctl` 1.9 or later, `govc`, `envsubst`, `openssl`, `ssh-keygen`, `python3` and `hdiutil` (macOS) on your workstation.
 - Network access from your workstation to the vCenter of the VMware environment, and a vCenter account that can create VMs in one folder, import an OVF and attach existing disks. The copy appliance section needs the last two.
 - A route from the cluster's VPC to that VMware environment, as in the [MTV vSphere tutorial](../mtv-vsphere/README.md).
 - The VDDK 9.0.0 tarball `VMware-vix-disklib-9.0.0.x86_64.tar.gz` from the Broadcom developer portal. Broadcom requires a login, so the page cannot download it for you. Step 3 unpacks it, makes its files readable and packs it again before the upload.
@@ -72,6 +72,8 @@ unset GOVC_RESOURCE_POOL GOVC_DATACENTER GOVC_FOLDER GOVC_NETWORK GOVC_CLUSTER
 ```
 
 `WORK` is a temporary folder for the SSH key, the cloud-init images and the before-state record. The clean-up removes it.
+
+The commands and manifests use the datacenter `IBMCloud`, the template `/IBMCloud/vm/perf-test/fedora-cloud-template`, the datastore `workload_share_v0gzt` and the network `perf-test-segment`. Replace each with yours.
 
 Run the commands from `tutorials/mtv-vsphere-vddk`. Download the files for this tutorial from this page: [openshift-v5-mtv-vsphere-vddk.tar.gz](../../openshift-v5-mtv-vsphere-vddk.tar.gz). Unpack it and run the commands from the folder it makes.
 
@@ -545,6 +547,7 @@ Delete the remaining plans, maps, provider and secrets in `openshift-mtv`, the c
 ```sh
 oc delete migration/vddk-up-cold plan/vddk-up-cold networkmap/vcenter-vddk-net storagemap/vcenter-vddk-storage -n openshift-mtv --ignore-not-found
 oc delete provider/vcenter-vddk secret/$VDDK_SECRET -n openshift-mtv --ignore-not-found
+oc delete migration/novddk-cold plan/novddk-cold plan/novddk-warm networkmap/vcenter-novddk-net storagemap/vcenter-novddk-storage provider/vcenter-novddk secret/vcenter-novddk -n openshift-mtv --ignore-not-found
 for o in $(oc get conversion,pod,secret -n openshift-mtv -o name | grep -E '/(vddk-up|novddk|appl)-'); do oc delete $o -n openshift-mtv; done
 oc delete -f manifests/02-pull-access.yaml --ignore-not-found
 oc delete namespace mtv-vddk-demo --wait=true

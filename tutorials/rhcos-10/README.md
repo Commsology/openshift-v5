@@ -21,7 +21,7 @@ By the end of this tutorial you will have:
 
 Bold labels are created in this tutorial (only the temporary debug pod). Grey labels were already there, and the tutorial reads them.
 
-1. A temporary `oc debug node` pod runs read-only commands in the node's file system and removes itself afterwards (steps 2 to 7).
+1. A temporary `oc debug node` pod runs read-only commands in the node's file system and removes itself afterwards (steps 2 and 4 to 7).
 2. The `OSImageStream` named `cluster` has `rhel-10` as its default stream and lists `rhel-10` and `rhel-9` as available (step 1).
 3. The pools `master` and `worker` set no `osImageStream`, so they follow the default (steps 1 and 8).
 4. The release carries one image for each stream, `rhel-coreos` and `rhel-coreos-10` (step 3).

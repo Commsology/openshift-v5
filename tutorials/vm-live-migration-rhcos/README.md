@@ -44,6 +44,8 @@ You need:
 Red Hat's machine configuration guide says that a cluster with a mixture of RHCOS 9.x and 10.x nodes is not supported, and the tutorial runs on a standalone cluster. Red Hat's OpenShift Virtualization 5.0 release notes say that live migration between RHCOS 9.x and 10.x worker nodes is supported. The tutorial tests the migration and does not make the mixed cluster supported. [Updating the cluster to RHCOS 10.x](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/machine_configuration/index) [Virtualization release notes 5.0](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/virtualization/index)
 <!-- ev: support-statement -->
 
+In `manifests/02-vm.yaml`, replace the node name in the `nodeAffinity` with the name of node 1.
+
 Step 2 reboots the node into RHCOS 9 and the clean-up step reboots it back into RHCOS 10. Each reboot takes about 10 minutes. The VM in step 3 is the only workload the tutorial creates.
 
 Set the variables, then run every command from `tutorials/vm-live-migration-rhcos`. Replace the values in angle brackets: the first two are your own paths, and `<node name of node 2>` is the name of the node that moves to RHCOS 9.
@@ -82,7 +84,7 @@ Look at the output. The cluster default is `rhel-10` and `rhel-9` is also availa
 
 ## Step 2: Give one node its own pool on the rhel-9 stream
 
-The manifest `manifests/01-pool.yaml` creates the pool `rhel9` with `osImageStream.name: rhel-9`. The pool takes the machine configs of the `worker` role and of its own role, and selects the nodes that carry the label `node-role.kubernetes.io/rhel9`. Labelling the node moves it into the new pool. The pool drains the node, rebases it onto the RHCOS 9 image and reboots it. The first `oc wait` waits for the update to start and the second for it to finish. The last command approves any kubelet serving certificate request that the reboot left pending.
+The manifest `manifests/01-pool.yaml` creates the pool `rhel9` with `osImageStream.name: rhel-9`. The pool takes the machine configs of the `worker` role and of its own role, and selects the nodes that carry the label `node-role.kubernetes.io/rhel9`. Labelling the node moves it into the new pool. The pool drains the node, rebases it onto the RHCOS 9 image and reboots it. The first `oc wait` waits for the update to start and the second for it to finish. The `oc get csr` line approves any kubelet serving certificate request that the reboot left pending.
 
 ```sh
 oc apply -f manifests/01-pool.yaml

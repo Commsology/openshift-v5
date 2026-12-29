@@ -43,7 +43,7 @@ Bold labels are created on this page; grey labels were already there.
 You need:
 
 - `oc` logged in to your single-node OpenShift 5.0 cluster as a cluster administrator, with MTV 5.0 installed in `openshift-mtv`.
-- `virtctl` 1.9 or later, `govc`, `envsubst`, `openssl`, `ssh-keygen` and `podman` on your workstation.
+- `virtctl` 1.9 or later, `govc`, `envsubst`, `openssl`, `ssh-keygen` and `hdiutil` (macOS) on your workstation.
 - Network access from your workstation to the vCenter of the VMware environment, and a vCenter account that can create VMs in one folder.
 - A route from the cluster's VPC to that VMware environment. Here a Transit Gateway already connects the cluster's VPC to the VMware environment, and the VPC's custom resolver already answers the VMware environment's DNS zone.
 - The VDDK 9.0.0 tarball `VMware-vix-disklib-9.0.0.x86_64.tar.gz` from the Broadcom developer portal. Broadcom requires a login, so the page cannot download it for you.
@@ -66,6 +66,8 @@ export WORK="$(mktemp -d)"
 ```
 
 `GOVC_URL` is the host name of your vCenter and `ESXI_HOSTS` lists the host names of its ESXi hosts. `VDDK_TARBALL` is the path of the tarball you downloaded. `WORK` is a temporary folder for the SSH key and the cloud-init images; the clean-up step removes it.
+
+The commands and manifests use the datacenter `IBMCloud`, the template `/IBMCloud/vm/perf-test/fedora-cloud-template`, the datastore `workload_share_v0gzt` and the network `perf-test-segment`. Replace each with yours.
 
 Run the commands from `tutorials/mtv-vsphere`. Download the files for this tutorial from this page: [openshift-v5-mtv-vsphere.tar.gz](../../openshift-v5-mtv-vsphere.tar.gz). Unpack it and run the commands from the folder it makes.
 
@@ -185,6 +187,7 @@ Warm migration needs the VDDK image. Create the target namespace `mtv-demo`, unp
 ```sh
 oc apply -f manifests/00-namespace.yaml
 tar -xzf "$VDDK_TARBALL" -C vddk
+chmod -R a+rX vddk/vmware-vix-disklib-distrib
 oc new-build --name vddk-build --binary --strategy=docker --to=vddk-build:9.0.0 -n mtv-demo
 oc start-build vddk-build --from-dir=vddk --follow -n mtv-demo
 oc get imagestreamtag vddk-build:9.0.0 -n mtv-demo

@@ -242,7 +242,7 @@ Error from server (NotFound): namespaces "lightspeed-demo" not found
 
 Look at the last two commands: they report that no run and no `lightspeed-demo` namespace remain. If the `AgenticOLSConfig` delete is refused, record the message; the agentic operator rejects deletion of a suspended config until it is safe to resume ([agentic operator README](https://github.com/openshift/lightspeed-agentic-operator/blob/main/README.md)).
 
-To remove the `watsonx-credentials` secret and the `openshift-lightspeed` namespace too, delete the service ID with its key, the watsonx.ai project and the service instances that you created for the tutorial.
+To remove the `watsonx-credentials` secret and the `openshift-lightspeed` namespace too, run `oc delete namespace openshift-lightspeed`. To remove the watsonx.ai resources behind them, delete the service ID with its key, the watsonx.ai project and the service instances that you created for the tutorial.
 
 ## Next steps
 

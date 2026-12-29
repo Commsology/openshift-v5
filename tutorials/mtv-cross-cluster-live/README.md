@@ -382,7 +382,7 @@ plan.forklift.konveyor.io/xlm-plan created
 plan.forklift.konveyor.io/xlm-plan condition met
 ```
 
-Start the migration and watch it from three places:
+Start the migration and watch it:
 
 ```sh
 oc --kubeconfig $SRC apply -f manifests/07-migration.yaml
@@ -540,7 +540,7 @@ oc --kubeconfig $DST delete vm xlm-vm1 -n xlm-demo
 
 Clean up in this order. Each command removes an object this page created.
 
-The commands use the variables from step 2: `SRC`, `DST`, `IBMCLOUD_HOME` and the six IDs. If you start here in a new shell, set `SRC`, `DST` and `IBMCLOUD_HOME` as in Before you begin, target the resource group, and look the IDs up again:
+The commands use `SRC`, `DST` and `IBMCLOUD_HOME` from Before you begin, and the six IDs from step 2. In a new shell, set all the variables in Before you begin again, including the six `*_NAME` values. Then target the resource group and look the IDs up:
 
 ```sh
 ibmcloud target -g <resource group>

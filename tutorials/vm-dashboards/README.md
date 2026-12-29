@@ -127,7 +127,7 @@ Open each dashboard from the same list and look at the panels.
 
 ![The Nodes Memory dashboard Summary section with three gauges: Cluster Utilization, Cluster Virtual Committed and VM Virtual Committed, above a cluster utilization chart](images/dashboards-nodes-memory.png)
 
-The same list holds **Autopilot / Asset Health**, which reports on the virt platform autopilot, and two dashboards from the Cluster Observability Operator namespace, `accelerators-dashboard` and `apm-dashboard`. Together with the six dashboards in this step, that is nine.
+The same list holds **Autopilot / Asset Health**, which reports on the virt platform autopilot, and two dashboards from the Cluster Observability Operator namespace, `accelerators-dashboard` and `apm-dashboard`. Together with the six dashboards in steps 3 and 4, that is nine.
 
 ## Step 5: Turn on incident detection and the troubleshooting panel
 

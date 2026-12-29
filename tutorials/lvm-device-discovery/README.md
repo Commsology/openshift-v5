@@ -78,6 +78,7 @@ excluded: /dev/nvme4n1 /dev/nvme4n1p1 /dev/nvme4n1p2 /dev/nvme4n1p3 /dev/nvme4n1
   VG  #PV #LV #SN Attr   VSize   VFree
   vg1   4   1   0 wz--n- <27.95t 2.75t
   LV          VG  Attr       LSize   Pool Origin Data%  Meta%  Move Log Cpy%Sync Convert
+  thin-pool-1 vg1 twi-a-tz-- <25.17t             0.00   0.53                            
 ```
 
 Look at the output. The policy is `Static`, and the LVMCluster reports `RuntimeStatic` for the node. The volume group status was created about 18 minutes after the node joined. At that moment vg-manager ran on the node for the first time and built the volume group `vg1` from four of the node's five NVMe disks. The fifth disk, `nvme4n1`, is the boot disk, and the status excludes it with its partitions. Red Hat's guide says that static discovery takes every available disk on the first reconcile and locks the set afterwards: "This strict filtering behavior does not apply during the very first reconciliation cycle. During this initial pass, the Operator discovers all available devices to successfully create the volume group."
@@ -96,17 +97,17 @@ oc debug node/$NODE -q -- chroot /host sh -c 'pvs; vgs'
 ```
 
 ```text
-$ oc get lvmcluster -n openshift-storage -o json | jq -r --arg n "$NODE" '.items[0].status.deviceClassStatuses[0].nodeStatus[]|select(.node==$n)|"policy: \(.deviceDiscoveryPolicy)\nin the volume group: \(.devices|join(" "))"'
+/dev/loop0
+loop0      20G loop
 policy: RuntimeStatic
+in the volume group: /dev/nvme0n1 /dev/nvme1n1 /dev/nvme2n1 /dev/nvme3n1
   PV           VG  Fmt  Attr PSize  PFree
   /dev/nvme0n1 vg1 lvm2 a--  <6.99t    0 
+  /dev/nvme1n1 vg1 lvm2 a--  <6.99t    0 
   /dev/nvme2n1 vg1 lvm2 a--  <6.99t 2.75t
   /dev/nvme3n1 vg1 lvm2 a--  <6.99t    0 
   VG  #PV #LV #SN Attr   VSize   VFree
   vg1   4   1   0 wz--n- <27.95t 2.75t
-$ oc patch lvmcluster lvmcluster-sample -n openshift-storage --type=json -p '[{"op":"replace","path":"/spec/storage/deviceClasses/0/deviceDiscoveryPolicy","value":"Dynamic"}]'
-Warning: no default deviceClass was specified, it will be mandatory to specify the generated storage class in any PVC explicitly or you will have to declare another default StorageClass
-Warning: no device path(s) under deviceSelector.paths was specified for the vg1 deviceClass, device discovery will be based on the deviceDiscoveryPolicy (defaults to Static). This is not recommended for production environments. Please refer to the limitations outlined in the product documentation for further details.
 ```
 
 Look at the output. The node has the loop device `loop0`, and the volume group still has four physical volumes and a size of 27.95 TiB. Static discovery ignored the new device.
@@ -125,11 +126,13 @@ oc logs -n openshift-storage $(oc get pods -n openshift-storage -l app.kubernete
 ```
 
 ```text
-$ sleep 45
-$ oc get lvmcluster -n openshift-storage -o json | jq -r --arg n "$NODE" '.items[0].status.deviceClassStatuses[0].nodeStatus[]|select(.node==$n)|"policy: \(.deviceDiscoveryPolicy)\nin the volume group: \(.devices|join(" "))"'
+Warning: no default deviceClass was specified, it will be mandatory to specify the generated storage class in any PVC explicitly or you will have to declare another default StorageClass
+Warning: no device path(s) under deviceSelector.paths was specified for the vg1 deviceClass, device discovery will be based on the deviceDiscoveryPolicy (defaults to Static). This is not recommended for production environments. Please refer to the limitations outlined in the product documentation for further details.
+lvmcluster.lvm.topolvm.io/lvmcluster-sample patched
 policy: RuntimeDynamic
-$ oc debug node/$NODE -q -- chroot /host sh -c 'pvs; vgs; lvs'
+in the volume group: /dev/loop0 /dev/nvme0n1 /dev/nvme1n1 /dev/nvme2n1 /dev/nvme3n1
   PV           VG  Fmt  Attr PSize   PFree  
+  /dev/loop0   vg1 lvm2 a--  <20.00g <20.00g
   /dev/nvme0n1 vg1 lvm2 a--   <6.99t      0 
   /dev/nvme1n1 vg1 lvm2 a--   <6.99t      0 
   /dev/nvme2n1 vg1 lvm2 a--   <6.99t   2.75t
@@ -138,9 +141,9 @@ $ oc debug node/$NODE -q -- chroot /host sh -c 'pvs; vgs; lvs'
   vg1   5   1   0 wz--n- 27.96t 2.77t
   LV          VG  Attr       LSize   Pool Origin Data%  Meta%  Move Log Cpy%Sync Convert
   thin-pool-1 vg1 twi-a-tz-- <25.17t             0.00   0.53                            
-2026-11-14T09:37:14Z new available devices were discovered and status was updated to progressing
-2026-11-14T09:37:14Z new available devices discovered
-2026-11-14T09:37:14Z extending an existing volume group
+2026-11-14T09:41:50Z new available devices were discovered and status was updated to progressing
+2026-11-14T09:41:50Z new available devices discovered
+2026-11-14T09:41:50Z extending an existing volume group
 ```
 
 Look at the output. The policy reads `RuntimeDynamic`, and `/dev/loop0` is in the volume group. `pvs` lists five physical volumes and `vgs` shows 27.96 TiB and 2.77 TiB free. The vg-manager log reports `new available devices discovered` and `extending an existing volume group` in the same second. The patch was applied about 45 seconds before the read, and the device joined within one 30-second scan.

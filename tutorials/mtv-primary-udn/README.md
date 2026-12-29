@@ -73,7 +73,9 @@ export WORK="$(mktemp -d)"
 unset GOVC_RESOURCE_POOL GOVC_DATACENTER GOVC_FOLDER GOVC_NETWORK GOVC_CLUSTER
 ```
 
-The `SOURCE_*` values describe the vCenter network that the source VMs use. The network map in `manifests/04-maps.yaml` names that network, so change the name there to yours. Its DHCP range is 172.16.200.10 to 172.16.200.250, so `STATIC_IP` and `DYNAMIC_IP` lie in the segment and outside the range. No VM in the vCenter inventory reported either address, but VMs without VMware Tools report none. Choose addresses that you know are free on your own segment. The `unset` line clears the `GOVC_*` values that the `.env` file sets for other work, because they make `govc vm.clone` look for a resource pool that does not exist in this environment. `SOURCE_NET_PREFIX` matches a `/24` only. `WORK` is a temporary folder for the SSH key and the cloud-init images; the clean-up step removes it.
+The `SOURCE_*` values describe the vCenter network that the source VMs use. The network map in `manifests/04-maps.yaml` names that network, so change the name there to yours. Its DHCP range is 172.16.200.10 to 172.16.200.250, so `STATIC_IP` and `DYNAMIC_IP` lie in the segment and outside the range. No VM in the vCenter inventory reported either address, but VMs without VMware Tools report none. Choose addresses that you know are free on your own segment. The `unset` line clears the `GOVC_*` values left by other work, because they make `govc vm.clone` look for a resource pool that does not exist in this environment. `SOURCE_NET_PREFIX` matches a `/24` only. `WORK` is a temporary folder for the SSH key and the cloud-init images; the clean-up step removes it.
+
+The commands and manifests use the datacenter `IBMCloud`, the template `/IBMCloud/vm/perf-test/fedora-cloud-template`, the datastore `workload_share_v0gzt` and the network `perf-test-segment`. Replace each with yours.
 
 Run the commands from `tutorials/mtv-primary-udn`. Download the files for this tutorial from this page: [openshift-v5-mtv-primary-udn.tar.gz](../../openshift-v5-mtv-primary-udn.tar.gz). Unpack it and run the commands from the folder it makes.
 
