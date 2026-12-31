@@ -1,10 +1,9 @@
 # Update an OpenShift 4.22 cluster to 5.0 in place
 
-<!-- evidence: executed where=sno-v422 date=2026-11-14 -->
 
 Check a single-node OpenShift 4.22 cluster against Red Hat's update gates, back up etcd, update it to 5.0.1 on the fast-5.0 channel and verify the result.
 
-Time: 90 minutes
+**Time:** 90 minutes
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/inplace-update.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The cluster follows the `fast-5.0` channel of the Red Hat update service, which offers 5.0.1 (step 7).
 2. The etcd backup is taken on the node before the update, in `/home/core/assets/backup` (step 6).
@@ -80,7 +79,6 @@ worker   rendered-worker-aa628790aed8f87e2371812d1a722aea   True      False     
 ```
 
 The server is 4.22.22 on one node that has all three roles, and the node is `Ready`. The `awk` command prints nothing, so every cluster Operator is available, not progressing and not degraded. Both machine config pools are `UPDATED True`.
-<!-- ev: healthy-before -->
 
 ## Step 2: Read the update gates
 
@@ -104,7 +102,6 @@ Progressing=False
 ```
 
 Look at the condition list. The list has no `Upgradeable` condition. The `admin-gates` config map holds the acknowledgements that the running release asks for, and 4.22.22 asks for none, so no acknowledgement is needed before the update to 5.0.1. The description of the `admin-gates` config map says that the administrator records an acknowledgement for each gate in the `admin-acks` config map in `openshift-config`.
-<!-- ev: gates-closed-none -->
 
 ## Step 3: Check the container runtime
 
@@ -122,7 +119,6 @@ No resources found
 ```
 
 No `ContainerRuntimeConfig` exists, and CRI-O on the node uses `crun`. The release notes state that a cluster on runC must be configured to use `crun` before any move to RHCOS 10.2.
-<!-- ev: runtime-crun -->
 
 ## Step 4: Check for removed APIs and the HAProxy setting
 
@@ -139,9 +135,9 @@ oc exec -n openshift-ingress deploy/router-default -- haproxy -v | head -1
 HAProxy version 2.8.18-ae90be6 2025/12/25 - https://haproxy.org/
 ```
 
-The first command prints nothing, so no request to an API that a later release removes was counted. The `haproxyVersion` field is empty, so the Ingress Controller follows the release default, and it runs HAProxy 2.8.18 now. After the update it runs HAProxy 3.2. To keep HAProxy 2.8 through the update, run `oc patch ingresscontroller default -n openshift-ingress-operator --type=merge -p '{"spec":{"haproxyVersion":"2.8"}}'` now. The tutorial leaves the field empty. Red Hat lists the HAProxy 3.2 behaviour changes in the [5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes).
-<!-- ev: removed-apis-none -->
-<!-- ev: haproxy-before -->
+The first command prints nothing, so no request to an API that a later release removes was counted. The `haproxyVersion` field is empty, so the Ingress Controller follows the release default, and it runs HAProxy 2.8.18 now. After the update it runs HAProxy 3.2.
+
+To keep HAProxy 2.8 through the update, run `oc patch ingresscontroller default -n openshift-ingress-operator --type=merge -p '{"spec":{"haproxyVersion":"2.8"}}'` now. The tutorial leaves the field empty. Red Hat lists the HAProxy 3.2 behaviour changes in the [5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes).
 
 ## Step 5: Check installed Operators and their catalogs
 
@@ -168,8 +164,9 @@ community-operators   registry.redhat.io/redhat/community-operator-index:v4.22
 redhat-operators      registry.redhat.io/redhat/redhat-operator-index:v4.22
 ```
 
-The Operator `lvms-operator.v4.22.0` is `Succeeded` on the `stable-4.22` channel, and all three catalogs use the `v4.22` tag. Run the `oc get csv` command again if the Operator is not yet listed, because the install takes about a minute. Operators installed from `redhat-operators`, `certified-operators` or `community-operators` need a channel that the `v5.0` catalog serves. Check each one in the console under **Ecosystem**, **Installed Operators**, or read its channels with `oc get packagemanifest <name> -n openshift-marketplace`. The packages in the 5.0 catalog are visible only after the update.
-<!-- ev: operators-before -->
+The Operator `lvms-operator.v4.22.0` is `Succeeded` on the `stable-4.22` channel, and all three catalogs use the `v4.22` tag. Run the `oc get csv` command again if the Operator is not yet listed, because the install takes about a minute.
+
+Operators installed from `redhat-operators`, `certified-operators` or `community-operators` need a channel that the `v5.0` catalog serves. Check each one in the console under **Ecosystem**, **Installed Operators**, or read its channels with `oc get packagemanifest <name> -n openshift-marketplace`. The packages in the 5.0 catalog are visible only after the update.
 
 ## Step 6: Back up etcd
 
@@ -195,11 +192,12 @@ total 59M
 ```
 
 The backup directory holds a 59 MB snapshot and a 72 KB archive of the static pod resources. The `...` line stands for the script's progress lines. Copy both files off the node before you start the update, because a node that does not restart cannot be read. The tutorial leaves them on the node and step 9 removes them.
-<!-- ev: etcd-backup -->
 
 ## Step 7: Choose the channel and start the update
 
-The update service offers 5.0 versions only on the channel that matches the target minor version. Switch the channel, then list the update options and their risks, as [Red Hat describes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/updating_clusters/performing-a-cluster-update). The recommendation check needs a login that has a token. The kubeconfig file that the installer writes uses a client certificate, and with it `oc adm upgrade recommend` prints `Failed to check for at least some preconditions: no token is currently in use for this session`. Run `oc login` as a cluster administrator first, with `KUBECONFIG` pointing at a separate file for the session.
+The update service offers 5.0 versions only on the channel that matches the target minor version. Switch the channel, then list the update options and their risks, as [Red Hat describes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/updating_clusters/performing-a-cluster-update).
+
+The recommendation check needs a login that has a token. The kubeconfig file that the installer writes uses a client certificate, and with it `oc adm upgrade recommend` prints `Failed to check for at least some preconditions: no token is currently in use for this session`. Run `oc login` as a cluster administrator first, with `KUBECONFIG` pointing at a separate file for the session.
 
 ```sh
 oc adm upgrade channel fast-5.0
@@ -221,7 +219,6 @@ Requested update to 5.0.1
 ```
 
 Look at the `ISSUES` column. `no known issues relevant to this cluster` means the update service lists no conditional risk for this cluster. On `stable-4.22` the same command listed no update, because the 4.22 to 5.0 edge was published only on `fast-5.0` and `candidate-5.0`. After the request, the CVO needs about a minute to start, and `oc adm upgrade status` first prints `The cluster is not updating.`
-<!-- ev: channel-edge -->
 
 ## Step 8: Follow the update
 
@@ -254,14 +251,15 @@ The API server was unreachable twice during the update on the single node, and e
 - **About 8 minutes at the start.** The control plane static pods (`etcd`, `kube-apiserver`, `kube-controller-manager`, `kube-scheduler`) are replaced one at a time. The `oc` errors in this window were `Client.Timeout exceeded`, then `Unauthorized`, then `connection refused`, then `Unauthorized` again, and the last one cleared when the authentication Operator was running again.
 - **About 9 minutes near the end.** The Machine Config Operator applies the new operating system image and restarts the node.
 
-`oc adm upgrade status` shows `Update Stalled` with `MultipleErrors` while Operators restart after the node comes back. The state cleared on its own within about 5 minutes. The status also showed `Alert is firing: CSV failed for over 2 minutes` near the end, from the LVM Storage Operator restarting, and the alert cleared when the node was back. Wait until `oc get clusterversion version` shows `5.0.1` with `PROGRESSING False`. The counter `Working towards 5.0.1: 922 of 1063 done` fell back to `703 of 1063` once, because the CVO restarted on the new release and counted again.
+`oc adm upgrade status` shows `Update Stalled` with `MultipleErrors` while Operators restart after the node comes back. The state cleared on its own within about 5 minutes. The status also showed `Alert is firing: CSV failed for over 2 minutes` near the end, from the LVM Storage Operator restarting, and the alert cleared when the node was back.
+
+Wait until `oc get clusterversion version` shows `5.0.1` with `PROGRESSING False`. The counter `Working towards 5.0.1: 922 of 1063 done` fell back to `703 of 1063` once, because the CVO restarted on the new release and counted again.
 
 ```text
 version   5.0.1     True        False         27s     Cluster version is 5.0.1
 ```
 
-<!-- ev: update-duration -->
-The update history shows the start at 00:15:50 and the finish at 01:13:11 on the same day, a duration of 57 minutes 21 seconds on a node with 8 vCPUs and 40 GB of memory.
+The update history shows the start at 00:15:50 and the finish at 01:13:11 on the same day. That is a duration of 57 minutes 21 seconds on a node with 8 vCPUs and 40 GB of memory.
 
 ## Step 9: Verify the 5.0.1 cluster and clean up
 
@@ -302,7 +300,6 @@ Look at each result:
 - **Container runtime.** The default runtime is still `crun`.
 - **HAProxy.** `spec.haproxyVersion` is empty and `status.effectiveHAProxyVersion` is `3.2`. The router runs HAProxy 3.2.22. The field is named `effectiveHAProxyVersion` in 5.0 and does not exist in 4.22 status.
 - **Catalogs.** All three catalogs now use the `v5.0` tag. The LVM Storage Operator stayed on `stable-4.22` at `lvms-operator.v4.22.0` and kept running. The 5.0 catalog also serves `stable-5.0`.
-<!-- ev: after-update -->
 
 The Operator does not change channel on its own. Move it to the 5.0 channel, wait for the new version, then set the cluster channel to `stable-5.0` so that later updates follow the stable stream.
 
@@ -319,7 +316,6 @@ lvms-operator.v5.0.0   LVM Storage   5.0.0               lvms-operator.v4.22.0  
 ```
 
 The new version `lvms-operator.v5.0.0` replaces `v4.22.0` and reaches `Succeeded`. The second command can print only the table header at first. Run it again after a few seconds.
-<!-- ev: operator-channel -->
 
 Remove the example Operator and the etcd backup. Delete the CSV first, because deleting the subscription does not remove it. Then delete the backup directory on the node.
 

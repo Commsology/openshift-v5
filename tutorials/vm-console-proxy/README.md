@@ -1,10 +1,9 @@
 # Give console access to one VM with the VM console proxy
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Turn on the VM console proxy in OpenShift Virtualization 5.0, request a 10-minute VNC token for one VM, connect with it, and check that another VM is refused.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
 By the end of this tutorial you will have:
 
@@ -19,7 +18,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/vm-console-proxy.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The `vm-console-proxy` deployment and the `v1.token.kubevirt.io` API service appear when `deployVmConsoleProxy` is `true` (steps 1 and 2).
 2. The service account `console-user` and the role `vnc-demo-only` let one account ask for a token for the VM `demo` only (step 4).
@@ -46,7 +45,7 @@ You need:
 
 The VM console proxy issues tokens. It does not carry VNC traffic: the VNC stream still goes through the cluster API, so the proxy changes who can get a token, not the path of the connection.
 
-Run the commands from `tutorials/vm-console-proxy`. Download the files for this tutorial from this page: [openshift-v5-vm-console-proxy.tar.gz](../../openshift-v5-vm-console-proxy.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/vm-console-proxy`. The files are also in [openshift-v5-vm-console-proxy.tar.gz](../../openshift-v5-vm-console-proxy.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Turn on the VM console proxy
 
@@ -170,11 +169,15 @@ role.rbac.authorization.k8s.io/demo-vnc-access   2026-11-12T16:32:20Z
 rolebinding.rbac.authorization.k8s.io/demo-vnc-access         Role/demo-vnc-access                     1s
 ```
 
-Look at the output. The request reaches the aggregated API through the cluster API. The reply holds the token and its expiry, and only the expiry and the token length are printed. The minimum lifetime is 10 minutes ([API documentation](https://github.com/kubevirt/vm-console-proxy/blob/main/docs/api.md)). `auth whoami` shows the service account `demo-vnc-access`, which the proxy created and which the VM owns. The `grep` shows its role and role binding.
+Look at the output. The request reaches the aggregated API through the cluster API. The reply holds the token and its expiry, and only the expiry and the token length are printed.
+
+The minimum lifetime is 10 minutes ([API documentation](https://github.com/kubevirt/vm-console-proxy/blob/main/docs/api.md)). `auth whoami` shows the service account `demo-vnc-access`, which the proxy created and which the VM owns. The `grep` shows its role and role binding.
 
 ## Step 6: Connect to the console with the token
 
-Start the `virtctl` VNC proxy for `demo` with the token's kubeconfig. It listens on a local port and opens the VNC websocket through the cluster API. Read the first bytes from that port: a VNC server starts with a version banner. The proxy exits by itself after that first connection, so the `kill` line that follows can print `no such process`; that is harmless. Then send a websocket upgrade request to the same endpoint and print the first line of the reply, once for `demo` and once for `other`. The request needs `--http1.1`, because a websocket upgrade does not work over HTTP/2.
+Start the `virtctl` VNC proxy for `demo` with the token's kubeconfig. It listens on a local port and opens the VNC websocket through the cluster API. Read the first bytes from that port: a VNC server starts with a version banner.
+
+The proxy exits by itself after that first connection, so the `kill` line that follows can print `no such process`; that is harmless. Then send a websocket upgrade request to the same endpoint and print the first line of the reply, once for `demo` and once for `other`. The request needs `--http1.1`, because a websocket upgrade does not work over HTTP/2.
 
 ```sh
 virtctl vnc demo -n console-proxy-demo --proxy-only --port 5901 --kubeconfig "$WORK/vnc.kubeconfig" > "$WORK/vnc-proxy.log" 2>&1 &
@@ -203,7 +206,9 @@ vm=other
 HTTP/1.1 403 Forbidden
 ```
 
-Look at the output. The banner is `RFB 003.008`: the VM's VNC server answered through the proxy token. For `demo` the first line of the curl reply is `HTTP/1.1 101 Switching Protocols`, the websocket upgrade. For `other` it is `HTTP/1.1 403 Forbidden`. To use an interactive VNC viewer, start the `virtctl vnc` command again and point the viewer at `127.0.0.1:5901`; this was not tested.
+Look at the output. The banner is `RFB 003.008`: the VM's VNC server answered through the proxy token. For `demo` the first line of the curl reply is `HTTP/1.1 101 Switching Protocols`, the websocket upgrade.
+
+For `other` it is `HTTP/1.1 403 Forbidden`. To use an interactive VNC viewer, start the `virtctl vnc` command again and point the viewer at `127.0.0.1:5901`; this was not tested.
 
 `virtctl vnc screenshot` does not work with this token. It uses a separate API endpoint, `virtualmachineinstances/vnc/screenshot`, which the role that the proxy creates does not allow.
 

@@ -1,10 +1,9 @@
 # Check RHEL CoreOS 10 changes on OpenShift 5 nodes
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Find which RHEL CoreOS stream your OpenShift 5 nodes run, then read the kernel, CPU baseline, container runtime, crypto policy and tools that RHCOS 10 changes.
 
-Time: 10 minutes
+**Time:** 10 minutes
 
 By the end of this tutorial you will have:
 
@@ -48,7 +47,7 @@ You need:
 - A cluster running OpenShift 5.0 or later, and `oc` logged in as `cluster-admin`.
 - Permission to start a debug pod on a node. `oc debug node` starts a temporary pod that mounts the node's file system and removes itself when you exit.
 
-This tutorial changes nothing on the cluster. In OpenShift 5.0, a cluster runs one stream on all of its nodes. A cluster installed at 5.0 starts on RHCOS 10, and a cluster updated from 4.22 stays on RHCOS 9 until an administrator changes the stream ([OpenShift 5.0 release notes, RHCOS, openshift-docs source](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/rn-ocp-release-notes-new-features.adoc)).
+This tutorial changes nothing on the cluster. In OpenShift 5.0, a cluster runs one stream on all of its nodes. A cluster installed at 5.0 starts on RHCOS 10. A cluster updated from 4.22 stays on RHCOS 9 until an administrator changes the stream ([OpenShift 5.0 release notes, RHCOS, openshift-docs source](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/rn-ocp-release-notes-new-features.adoc)).
 
 ## Step 1: Find the stream the cluster and each pool use
 
@@ -73,7 +72,6 @@ sno-v5-host1.sno-v5.ibmcloud.private   Ready    control-plane,master,worker   20
 
 The first command shows the default stream and the two streams in the release, `rhel-10` and `rhel-9`. The pool `STREAM` column shows `<none>` when a pool has no stream of its own and follows the default. The `OS-IMAGE` column of the node list shows the RHCOS version that each node runs.
 
-<!-- ev: osimagestream -->
 
 ## Step 2: Read the OS, kernel and update method of a node
 
@@ -99,8 +97,6 @@ Deployments:
 
 `PLATFORM_ID` is `platform:el10` on RHCOS 10 and `platform:el9` on RHCOS 9. The kernel on RHCOS 10.2 is 6.12. The `rpm-ostree status` output names the image that the node booted, which is a container image from `quay.io/openshift-release-dev`.
 
-<!-- ev: os-kernel -->
-<!-- ev: update-method -->
 
 ## Step 3: Match the boot image to the release payload
 
@@ -118,11 +114,12 @@ quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:686dd69a35512cae552633cfd0
 
 The `rhel-coreos-10` image reference ends in the same `sha256` digest as the deployment in step 2. The `rhel-coreos` reference is the RHCOS 9 image.
 
-<!-- ev: boot-image -->
 
 ## Step 4: Check the CPU baseline
 
-RHCOS 10 is built on RHEL 10, which raises the minimum CPU level. Red Hat's pages for OpenShift 5.0 state the level in two ways. The installation requirements page states: "x86-64 architecture requires x86-64-v2 ISA". The page on updating nodes to RHCOS 10 states: "x86-64-v2 CPUs are not compatible with RHCOS 10.x, and must be replaced with newer CPUs before initiating an update to RHCOS 10.x" ([Updating the cluster to RHCOS 10.x, openshift-docs source](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/mco-image-streams-updating.adoc)). Read the CPU levels that the node's C library accepts.
+RHCOS 10 is built on RHEL 10, which raises the minimum CPU level. Red Hat's pages for OpenShift 5.0 state the level in two ways. The installation requirements page states: "x86-64 architecture requires x86-64-v2 ISA".
+
+The page on updating nodes to RHCOS 10 states: "x86-64-v2 CPUs are not compatible with RHCOS 10.x, and must be replaced with newer CPUs before initiating an update to RHCOS 10.x" ([Updating the cluster to RHCOS 10.x, openshift-docs source](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/mco-image-streams-updating.adoc)). Read the CPU levels that the node's C library accepts.
 
 ```sh
 oc debug $NODE -q -- chroot /host sh -c 'grep -m1 "model name" /proc/cpuinfo; /lib64/ld-linux-x86-64.so.2 --help | grep "x86-64-v"'
@@ -137,8 +134,6 @@ model name	: Intel(R) Xeon(R) Gold 6426Y
 
 The node's CPU model and one line for each level it supports are shown. In the output, `x86-64-v2`, `x86-64-v3` and `x86-64-v4` are all listed as supported, so the node meets either reading of the baseline. A node whose list stops at `x86-64-v2` meets only the first reading of the baseline.
 
-<!-- ev: cpu-levels -->
-<!-- ev: cpu-docs -->
 
 ## Step 5: Read the container runtime and cgroup defaults
 
@@ -159,8 +154,6 @@ BOOT_IMAGE=(hd3,gpt3)/boot/ostree/rhcos-89b7ef8e5fd644347f1d640fb19d6d698a7f9b9d
 
 `command -v` prints a path for `crun` and nothing for `runc`. CRI-O sets `default_runtime = "crun"`. The `grep` also prints a second line, `"default_runtime"`, which is the setting name on its own. The cgroup file system type is `cgroup2fs`, and the kernel command line carries `cgroup_no_v1=all`, which turns cgroup v1 off.
 
-<!-- ev: runtime-cgroup -->
-<!-- ev: runc-removed -->
 
 ## Step 6: Read the crypto policy and other changed defaults
 
@@ -185,10 +178,12 @@ ls: cannot access '/etc/sysconfig/network-scripts': No such file or directory
 error: non-zero exit code from debug container
 ```
 
-The policy is `DEFAULT`. OpenSSL takes `TLSv1.2` as its minimum protocol. The `DEFAULT` policy sets `sha1_in_certs = 0`, which rejects SHA-1 signatures in certificates, and sets RSA and DH minimum sizes of 2048 bits. The `iptables` command is the `nf_tables` variant. The last command prints an error because `/etc/sysconfig/network-scripts` does not exist: RHCOS 10 has no ifcfg network scripts. `oc debug` then reports `error: non-zero exit code from debug container`, because that last command failed.
+The policy is `DEFAULT`. OpenSSL takes `TLSv1.2` as its minimum protocol. The `DEFAULT` policy sets `sha1_in_certs = 0`, which rejects SHA-1 signatures in certificates, and sets RSA and DH minimum sizes of 2048 bits.
 
-<!-- ev: crypto-policy -->
-<!-- ev: network-defaults -->
+The `iptables` command is the `nf_tables` variant. The last command prints an error because `/etc/sysconfig/network-scripts` does not exist: RHCOS 10 has no ifcfg network scripts.
+
+`oc debug` then reports `error: non-zero exit code from debug container`, because that last command failed.
+
 
 ## Step 7: List the troubleshooting tools and find Toolbx
 
@@ -223,10 +218,12 @@ list      List all existing Toolbx containers and images
 Go to https://containertoolbx.org/ for further information.
 ```
 
-`strace`, `ss`, `ip`, `dig`, `lsof`, `lspci`, `tmux`, `rsync`, `sos` and `toolbox` are on the node. `tcpdump`, `vim`, `wget` and the `sosreport` command are missing. `toolbox list` prints nothing because no Toolbx container exists yet. Red Hat's procedure for a package that the node lacks is `nsenter -a -t 1` inside a debug pod, then `toolbox enter -y`, then `dnf install -y <package>` ([Installing packages to a Toolbx container in RHCOS 10.x, openshift-docs](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/support-installing-packages-to-a-toolbox-container.adoc)). `toolbox enter` creates a container and pulls an image, so this tutorial does not run it.
+`strace`, `ss`, `ip`, `dig`, `lsof`, `lspci`, `tmux`, `rsync`, `sos` and `toolbox` are on the node. `tcpdump`, `vim`, `wget` and the `sosreport` command are missing.
 
-<!-- ev: host-tools -->
-<!-- ev: toolbx-docs -->
+`toolbox list` prints nothing because no Toolbx container exists yet. Red Hat's procedure for a package that the node lacks is `nsenter -a -t 1` inside a debug pod, then `toolbox enter -y`, then `dnf install -y <package>`. Source: [Installing packages to a Toolbx container in RHCOS 10.x, openshift-docs](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/support-installing-packages-to-a-toolbox-container.adoc).
+
+`toolbox enter` creates a container and pulls an image, so this tutorial does not run it.
+
 
 ## Step 8: Read how a machine config pool selects a stream
 
@@ -262,7 +259,7 @@ master nodeSelector={"node-role.kubernetes.io/master":""}
 worker nodeSelector={"node-role.kubernetes.io/worker":""}
 ```
 
-The field description states that a named stream "overrides the cluster-wide OS images for the pool" and that omitting it makes the pool use the cluster default. A pool is set by a manifest of this form, which this tutorial shows and does not apply:
+The field description states that a named stream "overrides the cluster-wide OS images for the pool" and that omitting it makes the pool use the cluster default. A pool is set by a manifest of this form, which is shown here and not applied:
 
 ```yaml
 apiVersion: machineconfiguration.openshift.io/v1
@@ -276,8 +273,6 @@ spec:
 
 Red Hat's documented route from RHCOS 9 to RHCOS 10 changes the cluster default instead, with `oc patch osimagestream cluster --type merge -p '{"spec":{"defaultStream":"rhel-10"}}'`. All nodes of a standalone cluster must end on the same stream. Running RHCOS 9 and RHCOS 10 side by side is available only for node pools of hosted control planes ([Updating the cluster to RHCOS 10.x, openshift-docs source](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/mco-image-streams-updating.adoc)).
 
-<!-- ev: pool-stream-field -->
-<!-- ev: single-stream -->
 
 ## Next steps
 

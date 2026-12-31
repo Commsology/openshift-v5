@@ -1,10 +1,9 @@
 # Add disks to LVM Storage with dynamic device discovery
 
-<!-- evidence: executed where=sno-v5b date=2026-11-14 -->
 
 Switch an LVMCluster to dynamic device discovery in LVM Storage 5.0 and watch a node's volume group take in a disk that appeared after the group existed.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
 By the end of this tutorial you will have:
 
@@ -81,9 +80,11 @@ excluded: /dev/nvme4n1 /dev/nvme4n1p1 /dev/nvme4n1p2 /dev/nvme4n1p3 /dev/nvme4n1
   thin-pool-1 vg1 twi-a-tz-- <25.17t             0.00   0.53                            
 ```
 
-Look at the output. The policy is `Static`, and the LVMCluster reports `RuntimeStatic` for the node. The volume group status was created about 18 minutes after the node joined. At that moment vg-manager ran on the node for the first time and built the volume group `vg1` from four of the node's five NVMe disks. The fifth disk, `nvme4n1`, is the boot disk, and the status excludes it with its partitions. Red Hat's guide says that static discovery takes every available disk on the first reconcile and locks the set afterwards: "This strict filtering behavior does not apply during the very first reconciliation cycle. During this initial pass, the Operator discovers all available devices to successfully create the volume group."
-<!-- ev: join-claimed -->
-<!-- ev: policy-doc -->
+Look at the output. The policy is `Static`, and the LVMCluster reports `RuntimeStatic` for the node. The volume group status was created about 18 minutes after the node joined.
+
+At that moment vg-manager ran on the node for the first time and built the volume group `vg1` from four of the node's five NVMe disks. The fifth disk, `nvme4n1`, is the boot disk, and the status excludes it with its partitions.
+
+Red Hat's guide says that static discovery takes every available disk on the first reconcile and locks the set afterwards. The guide says: "This strict filtering behavior does not apply during the very first reconciliation cycle. During this initial pass, the Operator discovers all available devices to successfully create the volume group."
 
 ## Step 2: Add a block device while the policy is Static
 
@@ -111,7 +112,6 @@ in the volume group: /dev/nvme0n1 /dev/nvme1n1 /dev/nvme2n1 /dev/nvme3n1
 ```
 
 Look at the output. The node has the loop device `loop0`, and the volume group still has four physical volumes and a size of 27.95 TiB. Static discovery ignored the new device.
-<!-- ev: static-ignores -->
 
 ## Step 3: Switch to Dynamic and watch the device join
 
@@ -147,10 +147,8 @@ in the volume group: /dev/loop0 /dev/nvme0n1 /dev/nvme1n1 /dev/nvme2n1 /dev/nvme
 ```
 
 Look at the output. The policy reads `RuntimeDynamic`, and `/dev/loop0` is in the volume group. `pvs` lists five physical volumes and `vgs` shows 27.96 TiB and 2.77 TiB free. The vg-manager log reports `new available devices discovered` and `extending an existing volume group` in the same second. The patch was applied about 45 seconds before the read, and the device joined within one 30-second scan.
-<!-- ev: dynamic-adds -->
 
-Red Hat warns that dynamic discovery adds any new block device, and that a device in a volume group cannot be removed afterwards by LVM Storage: "After a device is added to the VG, you cannot remove the device." The next section removes the loop device by hand.
-<!-- ev: removal-doc -->
+Red Hat warns that dynamic discovery adds any new block device, and that a device in a volume group cannot be removed afterwards by LVM Storage. The warning reads: "After a device is added to the VG, you cannot remove the device." The next section removes the loop device by hand.
 
 ## Clean-up
 
@@ -202,8 +200,9 @@ ls: cannot access '/var/lib/lvms-demo': No such file or directory
 no lvms-demo folder
 ```
 
-Look at the output. After the manual removal the node status still listed `/dev/loop0`. After the vg-manager pod restarted, it lists the four NVMe disks, the policy is `Static` and the volume group has four physical volumes. The thin pool keeps the size it has. If the pool grew while dynamic discovery was on, it stays larger, because LVM cannot shrink a thin pool.
-<!-- ev: cleanup -->
+Look at the output. After the manual removal the node status still listed `/dev/loop0`. After the vg-manager pod restarted, it lists the four NVMe disks, the policy is `Static` and the volume group has four physical volumes.
+
+The thin pool keeps the size it has. If the pool grew while dynamic discovery was on, it stays larger, because LVM cannot shrink a thin pool.
 
 ## Next steps
 

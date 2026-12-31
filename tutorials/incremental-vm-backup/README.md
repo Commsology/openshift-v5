@@ -1,10 +1,9 @@
 # Run incremental VM backups in OpenShift Virtualization
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Turn on incremental VM backup in OpenShift Virtualization 5.0, take a full and an incremental backup of a running VM, and restore them to check the data.
 
-Time: 1 hour
+**Time:** 1 hour
 
 By the end of this tutorial you will have:
 
@@ -45,7 +44,7 @@ You need:
 - A default storage class that gives filesystem-mode volumes, such as `lvms-vg1`. No snapshot support or CSI changed block tracking is needed.
 - About 100 GiB of free space in the `lvms-vg1` thin pool. Volumes are thin, so most of it stays unused.
 
-Run the commands from `tutorials/incremental-vm-backup`. Download the files for this tutorial from this page: [openshift-v5-incremental-vm-backup.tar.gz](../../openshift-v5-incremental-vm-backup.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/incremental-vm-backup`. The files are also in [openshift-v5-incremental-vm-backup.tar.gz](../../openshift-v5-incremental-vm-backup.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Turn on incremental backup
 
@@ -71,9 +70,6 @@ VirtNetworkResourcesInjectorReady=True
 
 Look at the output. The `KubeVirt` feature gates list includes `IncrementalBackup` and `UtilityVolumes`: the `HyperConverged` gate switches on both. The conditions list has no `TaintedConfiguration` entry. The operator raises that condition only for its JSON patch annotations, not for feature gates.
 
-<!-- ev: gate-field -->
-<!-- ev: gate-utility-volumes -->
-<!-- ev: taint-only-annotations -->
 
 ## Step 2: Create the VM
 
@@ -96,7 +92,6 @@ virtualmachine.kubevirt.io/cbt-demo condition met
 
 Look at the last line. The `state` field is `Enabled`: the VM has a QCOW2 overlay and tracks changed blocks. If it shows `PendingRestart`, restart the VM with `virtctl restart cbt-demo -n cbt-demo`, wait for it to be ready and run the last command again. A VM that was already running when it began to match the selector needs the restart.
 
-<!-- ev: cbt-states -->
 
 ## Step 3: Write the first data in the guest
 
@@ -144,8 +139,6 @@ Look at the output. The `type` is `Full`, and the full backup took 18 seconds. T
 
 `oc wait` waits for `Complete` and does not stop when a backup fails, so a failed backup makes it run until the timeout. Read the reason with `oc get vmbackup backup-full -n cbt-demo -o jsonpath='{.status.conditions}'`; a failed backup shows `Failed` as `True`.
 
-<!-- ev: tracker-full -->
-<!-- ev: push-target-filesystem -->
 
 ## Step 5: Change data in the guest
 
@@ -188,9 +181,10 @@ pod/toolbox condition met
 30M	/backup/cbt-demo/backup-incr-2026-11-12_13-20-57
 ```
 
-Look at the `du` lines. The full backup used 31 GiB, the whole 30 GiB disk. The incremental backup used 30 MiB: the 16 MiB file plus the guest's own file system updates. It took 2 seconds. The backup type in the status is `Incremental`.
+Look at the `du` lines. The full backup used 31 GiB, the whole 30 GiB disk. The incremental backup used 30 MiB: the 16 MiB file plus the guest's own file system updates. It took 2 seconds.
 
-<!-- ev: incremental-chain -->
+The backup type in the status is `Incremental`.
+
 
 ## Step 7: Restore the chain into a new disk
 
@@ -221,7 +215,6 @@ total 888836
 
 Look at `qemu-img info`. It lists the incremental file first and the full file as its backing file. `ls` shows `disk.img` with an apparent size of 30 GiB and far fewer blocks allocated.
 
-<!-- ev: restore-method -->
 
 ## Step 8: Start the restored VM and compare the checksums
 
@@ -269,7 +262,6 @@ HyperConverged spec matches
 
 Look at the output. The `diff` prints nothing and the message `HyperConverged spec matches` appears. The `KubeVirt` feature gates no longer include `IncrementalBackup` or `UtilityVolumes`. The `grep` finds no volume of the tutorial.
 
-<!-- ev: gate-reversible -->
 
 ## Next steps
 

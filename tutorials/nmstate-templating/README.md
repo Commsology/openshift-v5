@@ -1,10 +1,9 @@
 # Build a bridge on a found NIC with an NMState policy
 
-<!-- evidence: executed where=sno-v5b date=2026-11-13 -->
 
 Write one NMState policy that finds the VM NIC by its subnet gateway, builds a Linux bridge on it, fails safely when nothing matches, and removes the bridge.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/nmstate-templating.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels are already there.
+Bold: created on this page. Grey: already there.
 
 1. The `NodeNetworkConfigurationPolicy` (NNCP) `vm-bridge-template` captures the VM NIC by the gateway of its subnet.
 2. The `NodeNetworkConfigurationEnactment` (NNCE) records what the policy did on the node.
@@ -39,15 +38,18 @@ Bold labels are created on this page; grey labels are already there.
 
 You need:
 
-- `oc` logged in to your cluster as a cluster administrator. Set `KUBECONFIG` to the path of your kubeconfig file.
-<!-- ev: tp-status -->
+- `oc` logged in to your cluster as a cluster administrator. Set `KUBECONFIG` to the path of your kubeconfig file. 
 - The Kubernetes NMState Operator installed, with an `nmstate` instance. Applying policies that use dynamic matching and templating is a Technology Preview feature in OpenShift 5.0 ([Red Hat: example policy configurations that use dynamic matching and templating](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/kubernetes_nmstate/k8s-nmstate-updating-node-network-config#virt-example-dynamic-matching-templating_k8s-nmstate-updating-node-network-config)). The Red Hat guides for 4.21 and 4.22 carry the same Technology Preview notice, so the feature is not new in 5.0.
 - A node with a NIC that is not used for cluster management, on its own VM subnet. In the captured output that is the second NIC. The first NIC carries the management network and is a port of the Open vSwitch bridge `br-ex`. Do not change it: the node, the API and the console depend on it.
 - `jq` and `python3` on your workstation.
 
-Run the commands from `tutorials/nmstate-templating`. Download the files for this tutorial from this page: [openshift-v5-nmstate-templating.tar.gz](../../openshift-v5-nmstate-templating.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/nmstate-templating`. The files are also in [openshift-v5-nmstate-templating.tar.gz](../../openshift-v5-nmstate-templating.tar.gz): unpack it and run from its folder.
 
-The policies name gateways as example values from the captured output. `<VM_GATEWAY>` is the gateway of your VM subnet: the `next-hop-address` of the VM NIC's default route in step 1. `<MGMT_GATEWAY>` is the gateway of the management network, the `next-hop-address` of the default route through `br-ex`. `<OTHER_GATEWAY>` is an address that no route of the node uses. Before step 2, replace the gateway in `manifests/01-policy-vm-bridge.yaml` with `<VM_GATEWAY>` and the gateway in `manifests/02-policy-no-match.yaml` with `<OTHER_GATEWAY>`. The captured output shows the values 10.243.140.1, 10.243.128.1 and 10.243.141.1.
+The policies name gateways as example values from the captured output.
+
+`<VM_GATEWAY>` is the gateway of your VM subnet: the `next-hop-address` of the VM NIC's default route in step 1.
+
+`<MGMT_GATEWAY>` is the gateway of the management network, the `next-hop-address` of the default route through `br-ex`. `<OTHER_GATEWAY>` is an address that no route of the node uses. Before step 2, replace the gateway in `manifests/01-policy-vm-bridge.yaml` with `<VM_GATEWAY>` and the gateway in `manifests/02-policy-no-match.yaml` with `<OTHER_GATEWAY>`. The captured output shows the values 10.243.140.1, 10.243.128.1 and 10.243.141.1.
 
 ## Step 1: Show the interfaces and routes of the node
 
@@ -84,10 +86,9 @@ The policy in `manifests/01-policy-vm-bridge.yaml` has three captures:
 
 The desired state is a Linux bridge `br-tmpl` with IPv4 and IPv6 disabled and one port, `{{ capture.vm-nic.interfaces.0.name }}`. Nothing in the policy names an interface.
 
-<!-- ev: vlan-empty -->
 The port entry carries an empty `vlan: {}`. Without it, NMState applies a default VLAN filter that the ionic NIC does not report back. The verification then fails with `VerificationError: ... br-tmpl.interface.bridge.port[0].vlan.trunk-tags desire '[2..4094]', current '[]'` and the policy rolls back.
 
-The script `scripts/dry-run.sh` copies the node's current state into the NMState handler pod on that node, resolves the captures there with `nmstatectl policy`, prints the result and removes its two temporary files. It does not create or change a Kubernetes resource and does not change the node.
+The script `scripts/dry-run.sh` copies the node's current state into the NMState handler pod on that node. There it resolves the captures with `nmstatectl policy`, prints the result and removes its two temporary files. It does not create or change a Kubernetes resource and does not change the node.
 
 ```sh
 ./scripts/dry-run.sh manifests/01-policy-vm-bridge.yaml
@@ -114,7 +115,6 @@ interfaces:
       vlan: {}
 ```
 
-<!-- ev: capture-by-gateway -->
 The port name is the VM NIC from Step 1. Now run the same policy with `<MGMT_GATEWAY>`, the gateway of the management subnet, to see what the `vm-nic` filter does with the management NIC.
 
 ```sh
@@ -130,7 +130,6 @@ NmstateError: PolicyError: interface with 'type=ethernet' not found
 command terminated with exit code 1
 ```
 
-<!-- ev: mgmt-gateway-nothing -->
 The management gateway route leaves through `br-ex`, which is an Open vSwitch bridge, not an Ethernet port. The filter in `vm-nic` removes it, so a policy aimed at the management network resolves to nothing and stops. Run this check once for any new template before you apply it.
 
 ## Step 3: Apply the policy
@@ -188,10 +187,8 @@ sno-v5b-host1.sno-v5b.ibmcloud.private.vm-bridge-template   Available   1s      
 10.243.128.17
 ```
 
-<!-- ev: join-removes-ipv4 -->
 The VM NIC lost its IPv4 address when it became a port, so the second default route from Step 1, with metric 102, is gone. The management default route through `br-ex` stays. A network attachment definition of type `bridge` can now attach VMs to `br-tmpl`.
 
-<!-- ev: no-degraded -->
 The policy stayed `Available` with `Degraded` set to `False` when read 5 and 15 minutes after it became `Available`.
 
 ## Step 5: Apply a policy whose match finds nothing
@@ -208,7 +205,6 @@ oc get nns "$NODE" -o json | jq '[.status.currentState.interfaces[] | select(.na
 
 The policy reports `Degraded`. The enactment shows `Failing`. Its message begins with rollback wording and ends with the error `PolicyError: route with 'next-hop-address=<OTHER_GATEWAY>' not found`. The last command prints `0`: no `br-nomatch` bridge exists, and the VM NIC and the bridge from Step 3 are unchanged.
 
-<!-- ev: no-match-degraded -->
 The policy stays `Degraded` with the reason `FailedToConfigure` until you delete it in the next step.
 
 ```text
@@ -247,7 +243,6 @@ oc get nns "$NODE" -o json | jq '[.status.currentState.interfaces[] | select(.na
 
 The node state is updated a few seconds after the policy reports `Available`, so the loop waits until `br-tmpl` is gone from it before the Ethernet list is read.
 
-<!-- ev: cleanup-restores-dhcp -->
 The Ethernet list shows the management NIC with controller `br-ex`, and the VM NIC with no controller and a DHCP address on the VM subnet, as in Step 1. The VM NIC's default route returns through `<VM_GATEWAY>`; its metric can differ from the value in Step 1. The last command prints `0`.
 
 ```text

@@ -1,10 +1,9 @@
 # Restore one file into a running OpenShift VM guest
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Use the File Restore Operator in OpenShift Virtualization 5.0 to bring one deleted file back from a VM snapshot into the running VM, with no full restore.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
 By the end of this tutorial you will have:
 
@@ -44,10 +43,8 @@ You need:
 
 There is no feature gate to turn on: the operator is part of OpenShift Virtualization. The console has no file restore action in 5.0.0: the row menu on the VM's Snapshots tab offers only Create VirtualMachine, Restore VirtualMachine from snapshot and Delete snapshot. Every step uses the command line. When `virtctl` opens an SSH connection it prints harmless warnings about post-quantum key exchange and about adding the VM to the list of known hosts; ignore them.
 
-<!-- ev: no-feature-gate -->
-<!-- ev: no-console-flow -->
 
-Run the commands from `tutorials/vm-file-restore`. Download the files for this tutorial from this page: [openshift-v5-vm-file-restore.tar.gz](../../openshift-v5-vm-file-restore.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/vm-file-restore`. The files are also in [openshift-v5-vm-file-restore.tar.gz](../../openshift-v5-vm-file-restore.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Check the operator
 
@@ -71,9 +68,10 @@ Look at the conditions. `Available` is `True` and `Degraded` is `False`.
 
 ## Step 2: Create the VM
 
-Create an SSH key for the guest, load it into the manifest and apply. The manifest creates the namespace `file-restore-demo` and a CentOS Stream 9 VM named `restore-demo` whose root disk is cloned from the `centos-stream9` golden image. The disk is 30 GiB because the golden image is that size. The login user is `cloud-user`. Cloud-init installs `rsync`, which the helper needs.
+Create an SSH key for the guest, load it into the manifest and apply. The manifest creates the namespace `file-restore-demo` and a CentOS Stream 9 VM named `restore-demo` whose root disk is cloned from the `centos-stream9` golden image.
 
-<!-- ev: flow-and-helper -->
+The disk is 30 GiB because the golden image is that size. The login user is `cloud-user`. Cloud-init installs `rsync`, which the helper needs.
+
 
 ```sh
 ssh-keygen -t ed25519 -N '' -f ~/.ssh/file-restore-demo
@@ -90,7 +88,9 @@ virtualmachine.kubevirt.io/restore-demo condition met
 
 ## Step 3: Install the helper in the guest
 
-The operator stores the helper scripts and its own SSH public key in a ConfigMap. Copy the scripts into the guest and run the setup script with the key. It creates the `filerestore` user, allows only the helper to run as root for that user, and needs no internet access. The first loop waits up to two minutes for the guest's SSH service, which starts after the VM reports ready. The `chown` is needed because the setup script refuses files that root does not own.
+The operator stores the helper scripts and its own SSH public key in a ConfigMap. Copy the scripts into the guest and run the setup script with the key. It creates the `filerestore` user, allows only the helper to run as root for that user, and needs no internet access.
+
+The first loop waits up to two minutes for the guest's SSH service, which starts after the VM reports ready. The `chown` is needed because the setup script refuses files that root does not own.
 
 ```sh
 vmssh() { virtctl ssh -n file-restore-demo -i ~/.ssh/file-restore-demo -l cloud-user -t "-o IdentitiesOnly=yes" -t "-o StrictHostKeyChecking=no" -t "-o UserKnownHostsFile=/dev/null" -c "$1" vm/restore-demo; }
@@ -191,7 +191,9 @@ total 1028
 
 ## Step 7: Restore the file
 
-Apply a `VirtualMachineFileRestore` that names the target VM, the `VolumeSnapshot` and the path of the file. The operator makes a temporary volume from the snapshot, and `lvms-vg1` creates a volume only when a pod uses it, so the volume waits and the restore stays in `Hotplugging`. The operator has no setting to change that. Ask for the volume at once by annotating its PVC while the restore waits. Annotating the DataVolume does nothing.
+Apply a `VirtualMachineFileRestore` that names the target VM, the `VolumeSnapshot` and the path of the file. The operator makes a temporary volume from the snapshot, and `lvms-vg1` creates a volume only when a pod uses it, so the volume waits and the restore stays in `Hotplugging`. The operator has no setting to change that.
+
+Ask for the volume at once by annotating its PVC while the restore waits. Annotating the DataVolume does nothing.
 
 ```sh
 envsubst < 03-restore.yaml | oc apply -f -

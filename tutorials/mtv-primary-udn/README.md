@@ -1,12 +1,11 @@
 # Migrate a VMware VM into a primary UDN with MTV 5.0
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
 Migrate two VMware vSphere VMs into an OpenShift 5.0 namespace that uses a primary user-defined network, and check which VM keeps its source IP address.
 
-Time: 2 hours
+**Time:** 2 hours
 
-Red Hat lists "Preconfigured user-defined network end points using MTV" as Technology Preview in the [OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#rn-ocp-release-notes-technology-preview-tables_release-notes). Red Hat does not support Technology Preview features under production service level agreements. <!-- ev: tech-preview-status -->
+Red Hat lists "Preconfigured user-defined network end points using MTV" as Technology Preview in the [OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#rn-ocp-release-notes-technology-preview-tables_release-notes). Red Hat does not support Technology Preview features under production service level agreements. 
 
 By the end of this tutorial you will have:
 
@@ -21,7 +20,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/mtv-primary-udn.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels were already there.
+Bold: created on this page. Grey: already there.
 
 1. The two source VMs `udn-static` and `udn-dynamic` in vCenter, with the addresses 172.16.200.251 and 172.16.200.252 (step 3).
 2. The provider `vcenter-udn` and the network and storage maps (step 4).
@@ -52,7 +51,7 @@ You need:
 - A route from the cluster's VPC to that VMware environment, as in the [MTV vSphere tutorial](../mtv-vsphere/README.md).
 - About 20 GiB free in the `lvms-vg1` thin pool and 20 GiB in the vCenter datastore. The tutorial creates no IBM Cloud resources.
 
-This page uses a provider with no VDDK image. A cold migration does not need VDDK, and the [VDDK tutorial](../mtv-vsphere-vddk/README.md) shows how that path works and why it needs `insecureSkipVerify` on the provider secret.
+This page uses a provider with no VDDK image. A cold migration does not need VDDK. How the VDDK path works, and why it needs `insecureSkipVerify` on the provider secret, is in the [VDDK tutorial](../mtv-vsphere-vddk/README.md).
 
 Set the connection values once. Replace each value in angle brackets with the one for your environment. The password stays in your shell and is never written to a file.
 
@@ -73,11 +72,15 @@ export WORK="$(mktemp -d)"
 unset GOVC_RESOURCE_POOL GOVC_DATACENTER GOVC_FOLDER GOVC_NETWORK GOVC_CLUSTER
 ```
 
-The `SOURCE_*` values describe the vCenter network that the source VMs use. The network map in `manifests/04-maps.yaml` names that network, so change the name there to yours. Its DHCP range is 172.16.200.10 to 172.16.200.250, so `STATIC_IP` and `DYNAMIC_IP` lie in the segment and outside the range. No VM in the vCenter inventory reported either address, but VMs without VMware Tools report none. Choose addresses that you know are free on your own segment. The `unset` line clears the `GOVC_*` values left by other work, because they make `govc vm.clone` look for a resource pool that does not exist in this environment. `SOURCE_NET_PREFIX` matches a `/24` only. `WORK` is a temporary folder for the SSH key and the cloud-init images; the clean-up step removes it.
+The `SOURCE_*` values describe the vCenter network that the source VMs use. The network map in `manifests/04-maps.yaml` names that network, so change the name there to yours. Its DHCP range is 172.16.200.10 to 172.16.200.250, so `STATIC_IP` and `DYNAMIC_IP` lie in the segment and outside the range.
+
+No VM in the vCenter inventory reported either address, but VMs without VMware Tools report none. Choose addresses that you know are free on your own segment. The `unset` line clears the `GOVC_*` values left by other work. Those values make `govc vm.clone` look for a resource pool that does not exist in this environment.
+
+`SOURCE_NET_PREFIX` matches a `/24` only. `WORK` is a temporary folder for the SSH key and the cloud-init images. The clean-up step removes it.
 
 The commands and manifests use the datacenter `IBMCloud`, the template `/IBMCloud/vm/perf-test/fedora-cloud-template`, the datastore `workload_share_v0gzt` and the network `perf-test-segment`. Replace each with yours.
 
-Run the commands from `tutorials/mtv-primary-udn`. Download the files for this tutorial from this page: [openshift-v5-mtv-primary-udn.tar.gz](../../openshift-v5-mtv-primary-udn.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/mtv-primary-udn`. The files are also in [openshift-v5-mtv-primary-udn.tar.gz](../../openshift-v5-mtv-primary-udn.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Check the MTV setting and create the namespace and the UDN
 
@@ -104,11 +107,15 @@ NAME      AGE   LABELS
 udn-lab   1s    k8s.ovn.org/user-defined-network=
 ```
 
-Look at the output. The first command prints `true`, and the environment lists show `FEATURE_STATIC_UDN_IP_ADDRESSES=true` and an `OPENSHIFT_VERSION` of 4.20 or later. If the first command prints anything else, set the field with `oc patch forkliftcontroller forklift-controller -n openshift-mtv --type merge -p '{"spec":{"controller_static_udn_ip_addresses":"true"}}'` and set it back to its earlier value in the clean-up step. The last command lists one network attachment definition named `udn-lab` with the label `k8s.ovn.org/user-defined-network`. MTV finds the UDN by that label and by the `k8s.ovn.org/primary-user-defined-network` label on the namespace, as `DestinationHasUdnNetwork` in the [Forklift source](https://github.com/kubev2v/forklift/blob/main/pkg/apis/forklift/v1beta1/plan.go) shows.
+Look at the output. The first command prints `true`, and the environment lists show `FEATURE_STATIC_UDN_IP_ADDRESSES=true` and an `OPENSHIFT_VERSION` of 4.20 or later. If the first command prints anything else, set the field with `oc patch forkliftcontroller forklift-controller -n openshift-mtv --type merge -p '{"spec":{"controller_static_udn_ip_addresses":"true"}}'` and set it back to its earlier value in the clean-up step.
+
+The last command lists one network attachment definition named `udn-lab` with the label `k8s.ovn.org/user-defined-network`. MTV finds the UDN by that label and by the `k8s.ovn.org/primary-user-defined-network` label on the namespace, as shown by `DestinationHasUdnNetwork` in the [Forklift source](https://github.com/kubev2v/forklift/blob/main/pkg/apis/forklift/v1beta1/plan.go).
 
 ## Step 2: Check that the UDN reaches vCenter and ESXi
 
-Run a pod inside the UDN namespace. It resolves the vCenter and ESXi names, reports whether each address lies inside the UDN subnet, and opens the ports MTV uses: 443 on vCenter, and 443 and 902 on each ESXi host. The migration pods run in this namespace, so they take the same path. Red Hat documents that a vCenter address inside the UDN subnet makes the migration fail ([Planning your migration](https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/5.0/html-single/planning_your_migration_to_red_hat_openshift_virtualization/index)).
+Run a pod inside the UDN namespace. It resolves the vCenter and ESXi names and reports whether each address lies inside the UDN subnet. It also opens the ports MTV uses: 443 on vCenter, and 443 and 902 on each ESXi host.
+
+The migration pods run in this namespace, so they take the same path. Red Hat documents that a vCenter address inside the UDN subnet makes the migration fail ([Planning your migration](https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/5.0/html-single/planning_your_migration_to_red_hat_openshift_virtualization/index)).
 
 ```sh
 envsubst '$VCENTER_HOST $ESXI_HOSTS $SOURCE_NET_PREFIX' < manifests/02-netcheck.yaml | oc apply -f -
@@ -153,13 +160,17 @@ OPEN    esx002.example.com:902
 pod "netcheck" deleted from mtv-udn-demo namespace
 ```
 
-Look at the output. Every `where` line starts with `OUTSIDE`, and every port line starts with `OPEN`. An `INSIDE` line means that address lies in the UDN subnet and the migration fails. A `FAILED` line means the route or a firewall blocks the port. The network status lists two entries: `eth0` with an address from the cluster pod network (`10.128.x.x`), and `ovn-udn1` with an address inside `172.16.200.0/24`. The `ovn-udn1` entry is marked `default`, which shows the pod uses the UDN as its primary network.
+Look at the output. Every `where` line starts with `OUTSIDE`, and every port line starts with `OPEN`. An `INSIDE` line means that address lies in the UDN subnet and the migration fails. A `FAILED` line means the route or a firewall blocks the port.
+
+The network status lists two entries: `eth0` with an address from the cluster pod network (`10.128.x.x`), and `ovn-udn1` with an address inside `172.16.200.0/24`. The `ovn-udn1` entry is marked `default`, which shows the pod uses the UDN as its primary network.
 
 ## Step 3: Create the two source VMs in vCenter
 
-Create a folder, build a cloud-init disk for each VM, and clone the Fedora cloud template twice, as `udn-static` and `udn-dynamic`. At first boot each guest installs VMware Tools, writes a 64 MiB file from a token, serves the file's checksum over HTTP on port 8080, and then switches its network connection from DHCP to a fixed address. VMware Tools reports that address to vCenter, and MTV reads it from there. You compute the expected checksum on your workstation before the VMs exist.
+Create a folder, build a cloud-init disk for each VM, and clone the Fedora cloud template twice, as `udn-static` and `udn-dynamic`. At first boot each guest installs VMware Tools, writes a 64 MiB file from a token and serves the file's checksum over HTTP on port 8080. It then switches its network connection from DHCP to a fixed address.
 
-**Create the plans while both source VMs are running.** vCenter clears the guest address and guest network data of a VM when it powers off, so MTV finds no guest address for a powered-off VM and cannot preserve its static IP. <!-- ev: guest-data-cleared --> A cold migration powers the source VM off by itself, after the plan exists, so you do not power it off for the migration.
+VMware Tools reports that address to vCenter, and MTV reads it from there. You compute the expected checksum on your workstation before the VMs exist.
+
+**Create the plans while both source VMs are running.** vCenter clears the guest address and guest network data of a VM when it powers off, so MTV finds no guest address for a powered-off VM and cannot preserve its static IP.  A cold migration powers the source VM off by itself, after the plan exists, so you do not power it off for the migration.
 
 ```sh
 ssh-keygen -t ed25519 -N '' -f $WORK/udn-demo -q
@@ -213,7 +224,9 @@ Name:           udn-dynamic
 
 Look at the output. The first line is the SHA-256 checksum to match later. Both VMs are `poweredOn`. The `IP address` field is empty until VMware Tools starts in the guest.
 
-Wait until VMware Tools in each guest reports the fixed address, which takes about a minute after first boot. Then remove the CD drives, which are no longer needed after cloud-init has run. vCenter refuses to remove a CD drive from a powered-on VM and answers `The attempted operation cannot be performed in the current state (Powered on)`, so power both VMs off, remove the drives and power both on again. <!-- ev: device-remove-needs-off --> A brief power-off here is fine. What matters is that both VMs are running, with guest addresses reported, when you create the plans in step 5. The second loop waits for that.
+Wait until VMware Tools in each guest reports the fixed address, which takes about a minute after first boot. Then remove the CD drives, which are no longer needed after cloud-init has run. vCenter refuses to remove a CD drive from a powered-on VM and answers `The attempted operation cannot be performed in the current state (Powered on)`. So power both VMs off, remove the drives and power both on again.  A brief power-off here is fine.
+
+What matters is that both VMs are running, with guest addresses reported, when you create the plans in step 5. The second loop waits for that.
 
 ```sh
 for pair in udn-static:$STATIC_IP udn-dynamic:$DYNAMIC_IP; do
@@ -251,7 +264,9 @@ Look at the output. Both VMs are `poweredOn`, and the `IP address` of each equal
 
 ## Step 4: Create the provider and the maps
 
-Create the vCenter provider and the network and storage maps. The provider's secret holds the credentials, the vCenter certificate and `insecureSkipVerify`. The network map sends the source network to the destination type `pod`. In a namespace with a primary UDN, the type `pod` means the primary UDN: MTV builds the VM interface with the `l2bridge` binding, as the `mapNetworks` function in the [Forklift source](https://github.com/kubev2v/forklift/blob/main/pkg/controller/plan/adapter/vsphere/builder.go) shows. The storage map sends the datastore to `lvms-vg1`.
+Create the vCenter provider and the network and storage maps. The provider's secret holds the credentials, the vCenter certificate and `insecureSkipVerify`. The network map sends the source network to the destination type `pod`.
+
+In a namespace with a primary UDN, the type `pod` means the primary UDN. MTV builds the VM interface with the `l2bridge` binding, as shown by the `mapNetworks` function in the [Forklift source](https://github.com/kubev2v/forklift/blob/main/pkg/controller/plan/adapter/vsphere/builder.go). The storage map sends the datastore to `lvms-vg1`.
 
 ```sh
 govc about.cert -show > $WORK/vcenter.pem
@@ -283,7 +298,9 @@ Look at the output. The provider `vcenter-udn` is `Ready`, `Connected` and has a
 
 ## Step 5: Create the two plans
 
-Create the two plans while both source VMs are running. Both plans are cold migrations and differ in one field. The plan `udn-static` sets `preserveStaticIPs: true`. The plan `udn-dynamic` sets it to `false`. The field defaults to `true` in the MTV 5.0 plan definition, so a plan that omits it also preserves static IPs. <!-- ev: preserve-default --> Then list the conditions of each plan.
+Create the two plans while both source VMs are running. Both plans are cold migrations and differ in one field. The plan `udn-static` sets `preserveStaticIPs: true`. The plan `udn-dynamic` sets it to `false`.
+
+The field defaults to `true` in the MTV 5.0 plan definition, so a plan that omits it also preserves static IPs.  Then list the conditions of each plan.
 
 ```sh
 oc apply -f manifests/05-plans.yaml
@@ -305,7 +322,13 @@ Ready	True	Required
 Ready	True	Required
 ```
 
-Look at the output. With the source VMs running, each plan had the single condition `Ready` with the status `True`, and no row has the category `Critical`. <!-- ev: plans-ready-running --> If a source VM is powered off, the plan `udn-static` also shows the conditions `VMMissingGuestIPs` and `VMIpNotMatchingUdnSubnet`, both with the category `Warn`. `VMMissingGuestIPs` means vCenter holds no guest address for a vNIC, and `VMIpNotMatchingUdnSubnet` means MTV has no guest address inside the UDN subnet. With either condition present, the migrated VM gets a new address from the UDN and no address request. <!-- ev: needs-guest-ips --> Both names come from `validation.go` in the [Forklift source](https://github.com/kubev2v/forklift/blob/main/pkg/controller/plan/validation.go). A row named `UnsupportedUserDefinedNetwork` means the UDN uses the layer 3 topology, which MTV does not support.
+Look at the output. With the source VMs running, each plan had the single condition `Ready` with the status `True`, and no row has the category `Critical`. 
+
+If a source VM is powered off, the plan `udn-static` also shows the conditions `VMMissingGuestIPs` and `VMIpNotMatchingUdnSubnet`, both with the category `Warn`.
+
+`VMMissingGuestIPs` means vCenter holds no guest address for a vNIC, and `VMIpNotMatchingUdnSubnet` means MTV has no guest address inside the UDN subnet. With either condition present, the migrated VM gets a new address from the UDN and no address request. 
+
+Both names come from `validation.go` in the [Forklift source](https://github.com/kubev2v/forklift/blob/main/pkg/controller/plan/validation.go). A row named `UnsupportedUserDefinedNetwork` means the UDN uses the layer 3 topology, which MTV does not support.
 
 ## Step 6: Run both migrations
 
@@ -378,11 +401,25 @@ udn-static.net-0    [172.16.200.251/24]
 172.16.200.251
 ```
 
-Look at the outputs. Each interface has the binding `l2bridge`. For `udn-static` the annotation `network.kubevirt.io/addresses` holds a map from the interface name to `STATIC_IP`, and `udn-dynamic` has no annotation. Compare three values for `udn-static` with `STATIC_IP`: the 172.16.200.x entry in the `IPS` column of its VMI, the `IPS` column of its `IPAMClaim`, and the annotation. Compare its `MAC` column with the MAC address that vCenter reports. <!-- ev: static-ip-kept --> On `udn-static` the annotation, the `IPAMClaim`, the VMI address and the MAC address all matched the source values. The `IPAMClaim` of `udn-dynamic` holds a new address from the UDN, which differs from `DYNAMIC_IP` and can differ from one run to the next. <!-- ev: dynamic-new-address --> The guest of `udn-dynamic` keeps the fixed address `DYNAMIC_IP` in its own network profile, so the address the UDN allocated is not one the guest uses.
+Look at the outputs. Each interface has the binding `l2bridge`. For `udn-static` the annotation `network.kubevirt.io/addresses` holds a map from the interface name to `STATIC_IP`, and `udn-dynamic` has no annotation.
+
+Compare these three values for `udn-static` with `STATIC_IP`:
+
+- the 172.16.200.x entry in the `IPS` column of its VMI
+- the `IPS` column of its `IPAMClaim`
+- the annotation
+
+Compare its `MAC` column with the MAC address that vCenter reports. 
+
+On `udn-static` the annotation, the `IPAMClaim`, the VMI address and the MAC address all matched the source values. The `IPAMClaim` of `udn-dynamic` holds a new address from the UDN, which differs from `DYNAMIC_IP` and can differ from one run to the next.  The guest of `udn-dynamic` keeps the fixed address `DYNAMIC_IP` in its own network profile, so the address the UDN allocated is not one the guest uses.
 
 ## Step 8: Check reachability from inside and from outside the UDN
 
-Delete any probe pods that already exist, because `oc apply` leaves an existing pod unchanged and its log is stale. Run a pod in the UDN namespace that asks each guest's web server for its checksum file. The address of each guest is the IPv4 address in the `ipAddresses` list of its VMI. Then run a pod in the namespace `mtv-udn-outside`, on the default pod network, against the address of `udn-static`. The outside pod first opens a port on the Kubernetes API service as a control, so the result for the second address comes from the network and not from a broken probe. A pod in a primary UDN namespace and a pod outside it do not share a network, and a VM on a primary UDN cannot be reached with `virtctl ssh` ([OpenShift Virtualization guide](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/virtualization/index)), so the probes use plain TCP.
+Delete any probe pods that already exist, because `oc apply` leaves an existing pod unchanged and its log is stale. Run a pod in the UDN namespace that asks each guest's web server for its checksum file. The address of each guest is the IPv4 address in the `ipAddresses` list of its VMI. Then run a pod in the namespace `mtv-udn-outside`, on the default pod network, against the address of `udn-static`.
+
+The outside pod first opens a port on the Kubernetes API service as a control. The result for the second address therefore comes from the network and not from a broken probe.
+
+A pod in a primary UDN namespace and a pod outside it do not share a network. A VM on a primary UDN also cannot be reached with `virtctl ssh` ([OpenShift Virtualization guide](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/virtualization/index)). The probes therefore use plain TCP.
 
 ```sh
 oc delete pod -n mtv-udn-demo probe-udn-static probe-udn-dynamic --ignore-not-found
@@ -423,13 +460,24 @@ OPEN   kubernetes.default.svc:443
 CLOSED 172.16.200.251:8080
 ```
 
-Look at the output. The probe for `udn-static` prints an HTTP response that ends with the checksum line, followed by `REACHED` and `STATIC_IP:8080`. Compare that checksum with the value from `echo "$EXPECTED"`: they were equal, so the data survived the migration. <!-- ev: inside-probe --> The probe for `udn-dynamic` prints `UNREACHABLE`: this is the expected result of turning preservation off for a guest with a static configuration. The UDN allocated the guest a new address, the guest keeps answering only at its own fixed address `DYNAMIC_IP`, and that address is not the one the UDN allocated. <!-- ev: dynamic-unreachable -->
+Look at the output. The probe for `udn-static` prints an HTTP response that ends with the checksum line, followed by `REACHED` and `STATIC_IP:8080`. Compare that checksum with the value from `echo "$EXPECTED"`: they were equal, so the data survived the migration. 
 
-The outside probe prints `OPEN` for `kubernetes.default.svc:443` and `CLOSED` for `STATIC_IP:8080`. The `CLOSED` line shows that the UDN subnet is not routed from the default pod network. It does not by itself prove that the UDN isolates the guest: a pod on the default network also timed out against every other address in `172.16.200.0/24`, including an address in the segment's DHCP range that no migrated VM uses. The `OPEN` line shows that the probe itself works. <!-- ev: outside-probe -->
+The probe for `udn-dynamic` prints `UNREACHABLE`: this is the expected result of turning preservation off for a guest with a static configuration. The UDN allocated the guest a new address, the guest keeps answering only at its own fixed address `DYNAMIC_IP`, and that address is not the one the UDN allocated. 
+
+The outside probe prints `OPEN` for `kubernetes.default.svc:443` and `CLOSED` for `STATIC_IP:8080`. The `CLOSED` line shows that the UDN subnet is not routed from the default pod network.
+
+That result does not by itself prove that the UDN isolates the guest. A pod on the default network also timed out against every other address in `172.16.200.0/24`, including an address in the segment's DHCP range that no migrated VM uses. The `OPEN` line shows that the probe itself works. 
 
 ## Clean-up
 
-Delete the migrations, plans, maps and provider in `openshift-mtv`, the conversion records MTV leaves there, both namespaces (the UDN, the migrated VMs and their disks go with `mtv-udn-demo`), and the folder with both source VMs and their disk images in vCenter. Then check that nothing is left. If you changed `controller_static_udn_ip_addresses` in step 1, set it back to its earlier value.
+Delete these:
+
+- the migrations, plans, maps and provider in `openshift-mtv`
+- the conversion records MTV leaves there
+- both namespaces (the UDN, the migrated VMs and their disks go with `mtv-udn-demo`)
+- the folder with both source VMs and their disk images in vCenter
+
+Then check that nothing is left. If you changed `controller_static_udn_ip_addresses` in step 1, set it back to its earlier value.
 
 ```sh
 oc delete -f manifests/06-migrations.yaml --ignore-not-found

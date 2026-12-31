@@ -1,10 +1,9 @@
 # Control who can create VMs with role aggregation opt-out
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Turn off role aggregation so the default `edit` role loses VM permissions in OpenShift Virtualization 5.0, then give one user VM rights through a binding.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
 By the end of this tutorial you will have:
 
@@ -17,7 +16,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/role-aggregation-opt-out.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed on this page; grey labels are already there.
+Bold: created or changed here. Grey: already there.
 
 1. The namespace `rbac-demo` holds the service account `vm-user` and the binding `vm-user-edit` to the default `edit` role.
 2. The `HyperConverged` setting `roleAggregationStrategy: Manual` turns role aggregation off and sets the aggregation labels to `false`.
@@ -36,7 +35,7 @@ You need:
 - `oc` logged in to your cluster as a cluster administrator.
 - No other users on the cluster who rely on `edit` for VMs. The opt-out removes their VM rights at once.
 
-Run the commands from `tutorials/role-aggregation-opt-out`. Download the files for this tutorial from this page: [openshift-v5-role-aggregation-opt-out.tar.gz](../../openshift-v5-role-aggregation-opt-out.tar.gz). Unpack it and run the commands from the folder it makes. No VM is created. The tutorial checks rights only.
+Run the commands from `tutorials/role-aggregation-opt-out`. The files are also in [openshift-v5-role-aggregation-opt-out.tar.gz](../../openshift-v5-role-aggregation-opt-out.tar.gz): unpack it and run from its folder. No VM is created. The tutorial checks rights only.
 
 ## Step 1: Save the configuration and read the labels
 
@@ -122,10 +121,12 @@ Upgradeable=False
 VirtNetworkResourcesInjectorReady=True
 ```
 
-<!-- ev: labels-false -->
-<!-- ev: taint-none -->
 
-Look at the output. The KubeVirt resource shows `Manual`, and its feature gate list includes `OptOutRoleAggregation`. The three labels are `false`, and so are the aggregation labels on the seven `virt-template-*` roles; the CDI roles are unchanged, so `create datavolumes` stays allowed. The conditions list has no `TaintedConfiguration` entry. While KubeVirt rolls out the changed feature gate, the HyperConverged briefly reports `Available=False`, `Degraded=True` and `Upgradeable=False`; it was healthy again within about a minute, and the same dip happens at clean-up.
+Look at the output. The KubeVirt resource shows `Manual`, and its feature gate list includes `OptOutRoleAggregation`.
+
+The three labels are `false`, and so are the aggregation labels on the seven `virt-template-*` roles. The CDI roles are unchanged, so `create datavolumes` stays allowed. The conditions list has no `TaintedConfiguration` entry.
+
+While KubeVirt rolls out the changed feature gate, the HyperConverged briefly reports `Available=False`, `Degraded=True` and `Upgradeable=False`. It was healthy again within about a minute. The same dip happens at clean-up.
 
 ## Step 5: Check again
 
@@ -144,7 +145,6 @@ create configmaps                                              yes
 yes
 ```
 
-<!-- ev: rights-before-after -->
 
 Look at the output. The VM checks now say `no` and the config map check still says `yes`: `vm-user` kept its other `edit` rights and lost only the VM rights. The last line says `yes`: the volume rights of the storage component were not removed.
 

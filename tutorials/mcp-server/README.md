@@ -1,10 +1,9 @@
 # Connect Claude Code to the OpenShift 5 MCP server
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Run the OpenShift MCP server in your cluster, connect Claude Code with an identity that can read but not change, and see where each limit comes from.
 
-Time: 40 minutes
+**Time:** 40 minutes
 
 By the end of this tutorial you will have:
 
@@ -19,7 +18,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/mcp-server.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The service account `mcp-viewer` holds the `view` and `cluster-monitoring-view` cluster roles. It can read, and it cannot read secrets or change anything (step 2).
 2. The server `openshift-mcp-server` runs with `read_only = true` and passes each caller's token to the Kubernetes API (step 3).
@@ -50,13 +49,13 @@ You need:
 
 Everything a tool returns goes to the model provider that your AI client uses. Do not run this against a cluster whose resource names or events must stay private from that provider.
 
-Run the commands from this folder, `tutorials/mcp-server`. Download the files for this tutorial from this page: [openshift-v5-mcp-server.tar.gz](../../openshift-v5-mcp-server.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from this folder, `tutorials/mcp-server`. The files are also in [openshift-v5-mcp-server.tar.gz](../../openshift-v5-mcp-server.tar.gz): unpack it and run from its folder.
 
 ## How this page deploys the server
 
-Red Hat's OpenShift 5.0 documentation installs the server with the MCP Lifecycle Operator, the MCP gateway and Red Hat OpenShift AI. The MCP server for Red Hat OpenShift is a Developer Preview feature, and the lifecycle operator is a Technology Preview feature. <!-- ev: rh-install-path -->
+Red Hat's OpenShift 5.0 documentation installs the server with the MCP Lifecycle Operator, the MCP gateway and Red Hat OpenShift AI. The MCP server for Red Hat OpenShift is a Developer Preview feature, and the lifecycle operator is a Technology Preview feature. 
 
-This page runs the same Red Hat image with plain manifests, so it does not need those operators. The Red Hat OpenShift Lightspeed operator runs this image the same way: the server has no role bindings of its own, and each call uses the token that the caller sends. <!-- ev: lightspeed-same-image -->
+This page runs the same Red Hat image with plain manifests, so it does not need those operators. The Red Hat OpenShift Lightspeed operator runs this image the same way. The server has no role bindings of its own, and each call uses the token that the caller sends. 
 
 ## Step 1: Find the server image
 
@@ -75,7 +74,7 @@ NAME                          CREATED AT
 virtualmachines.kubevirt.io   2026-11-11T17:42:29Z
 ```
 
-Look at the output: the image comes from `registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9`, pinned by digest, and the `virtualmachines.kubevirt.io` definition exists. <!-- ev: image-from-catalog -->
+Look at the output: the image comes from `registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9`, pinned by digest, and the `virtualmachines.kubevirt.io` definition exists. 
 
 ## Step 2: Create the namespace and the read-only identity
 
@@ -109,7 +108,7 @@ no
 no
 ```
 
-Look at the four answers: `yes`, `yes`, `no`, `no`. The `view` role grants `get`, `list` and `watch` on pods and KubeVirt resources and grants nothing on secrets. <!-- ev: view-role-rules -->
+Look at the four answers: `yes`, `yes`, `no`, `no`. The `view` role grants `get`, `list` and `watch` on pods and KubeVirt resources and grants nothing on secrets. 
 
 ## Step 3: Deploy the server with write tools off
 
@@ -136,7 +135,7 @@ route.route.openshift.io/openshift-mcp-server created
 https://openshift-mcp-server-mcp-demo.apps.sno-v5.ibmcloud.private/mcp
 ```
 
-Look at the rollout line and the URL: the deployment reports `successfully rolled out` and the URL ends in `/mcp`. A reencrypt route needs a destination CA certificate so that the router trusts the service's certificate. <!-- ev: reencrypt-dest-ca -->
+Look at the rollout line and the URL: the deployment reports `successfully rolled out` and the URL ends in `/mcp`. A reencrypt route needs a destination CA certificate so that the router trusts the service's certificate. 
 
 The settings in `02-config.yaml` set the limits you test in the next steps:
 
@@ -148,10 +147,6 @@ The settings in `02-config.yaml` set the limits you test in the next steps:
 | `cluster_auth_mode = "passthrough"` | Each call reaches the Kubernetes API with the caller's token. |
 | `denied_resources` | Secrets and all `rbac.authorization.k8s.io/v1` kinds are refused, even if the caller's token could read them. |
 
-<!-- ev: read-only-meaning -->
-<!-- ev: toolsets-defaults -->
-<!-- ev: passthrough-meaning -->
-<!-- ev: denied-resources-meaning -->
 
 ## Step 4: Mint a token and check the server without an AI client
 
@@ -200,7 +195,7 @@ vm_troubleshoot                  readOnly=True destructive=False
 24 tools
 ```
 
-Look at the first output: the server refuses the request with no token. Look at the second: the list holds tools from `core`, `config`, `kubevirt` and `netedge`, and every line shows `readOnly=True`. Tools that create, change or delete resources, such as `vm_create`, `vm_lifecycle`, `pods_delete` and `resources_delete`, are absent. In read-only mode a tool that is not offered cannot be called. <!-- ev: tools-list-readonly -->
+Look at the first output: the server refuses the request with no token. Look at the second: the list holds tools from `core`, `config`, `kubevirt` and `netedge`, and every line shows `readOnly=True`. Tools that create, change or delete resources, such as `vm_create`, `vm_lifecycle`, `pods_delete` and `resources_delete`, are absent. In read-only mode a tool that is not offered cannot be called. 
 
 ## Step 5: Create a virtual machine to inspect
 
@@ -219,7 +214,7 @@ NAME          AGE   PHASE     IP           NODENAME                             
 mcp-demo-vm   86s   Running   10.128.1.1   sno-v5-host1.sno-v5.ibmcloud.private   True
 ```
 
-Look at the `PHASE` column: the VM instance is `Running`. <!-- ev: vm-running -->
+Look at the `PHASE` column: the VM instance is `Running`. 
 
 ## Step 6: Connect Claude Code
 
@@ -239,12 +234,12 @@ Look at the `PHASE` column: the VM instance is `Running`. <!-- ev: vm-running --
 }
 ```
 
-Claude Code expands `${VAR}` in the `url` and `headers` values of an MCP configuration. <!-- ev: cc-env-expansion -->
+Claude Code expands `${VAR}` in the `url` and `headers` values of an MCP configuration. 
 
 Start Claude Code in a subshell with these options:
 
 - `--mcp-config` and `--strict-mcp-config` load only this file, so nothing is added to your Claude Code settings.
-- `NODE_EXTRA_CA_CERTS` makes Claude Code trust the cluster's ingress CA. <!-- ev: cc-ca -->
+- `NODE_EXTRA_CA_CERTS` makes Claude Code trust the cluster's ingress CA. 
 - `unset KUBECONFIG` and `--disallowedTools Bash` keep the administrator login out of reach: Claude Code has no shell tool, so its only route to the cluster is the MCP server.
 
 ```sh
@@ -259,16 +254,22 @@ MCP tools offered: 24
 MCP prompts: cluster-health-check, hco-status, vm-troubleshoot, windows-golden-image
 ```
 
-Look at the panel: the server `openshift` shows as connected. Claude Code asks you to approve each MCP tool call the first time it runs. Read the call before you approve it. Red Hat's [AI safety guidance for this server](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/ai-app-mcp-server-ai-safety.adoc) recommends a human approval step in the client for write actions. <!-- ev: hitl -->
+Look at the panel: the server `openshift` shows as connected. Claude Code asks you to approve each MCP tool call the first time it runs. Read the call before you approve it. Red Hat's [AI safety guidance for this server](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/ai-app-mcp-server-ai-safety.adoc) recommends a human approval step in the client for write actions. 
 
-Other clients take the same three values: the URL in `$MCP_URL`, the header `Authorization: Bearer <token>`, and trust for the CA in `$MCP_WORK/ingress-ca.crt`. A client that does not expand environment variables takes the token as a literal value. Read it from `$MCP_WORK/token` and keep the client's file out of version control.
+Other clients take the same three values:
+
+- the URL in `$MCP_URL`
+- the header `Authorization: Bearer <token>`
+- trust for the CA in `$MCP_WORK/ingress-ca.crt`
+
+A client that does not expand environment variables takes the token as a literal value. Read it from `$MCP_WORK/token` and keep the client's file out of version control.
 
 ## Step 7: Inspect workloads, a VM and ingress
 
 Ask these three questions in the Claude Code session. Each one uses a different toolset.
 
 1. **Workloads (`core`):** `List the pods in the namespace mcp-demo and say which are ready.`
-2. **A VM (`kubevirt`):** `Describe the virtual machine mcp-demo-vm in mcp-demo: its run strategy, its disk, and its state.` Then run the server's troubleshooting prompt: `/mcp__openshift__vm-troubleshoot` with the namespace `mcp-demo` and the name `mcp-demo-vm`. Claude Code runs an MCP prompt when you type `/mcp__` followed by the server name, two underscores and the prompt name. <!-- ev: cc-prompt-name -->
+2. **A VM (`kubevirt`):** `Describe the virtual machine mcp-demo-vm in mcp-demo: its run strategy, its disk, and its state.` Then run the server's troubleshooting prompt: `/mcp__openshift__vm-troubleshoot` with the namespace `mcp-demo` and the name `mcp-demo-vm`. Claude Code runs an MCP prompt when you type `/mcp__` followed by the server name, two underscores and the prompt name. 
 3. **Ingress (`netedge`):** `Inspect the route openshift-mcp-server in mcp-demo, check that its service has ready endpoints, and show the cluster's CoreDNS configuration.` Then: `Use netedge_query_prometheus with the diagnostic target ingress and summarise the result.`
 
 ```text
@@ -289,9 +290,15 @@ route shows non-2xx responses, about 0.026 per second.
 ```
 
 
-Look at the tool calls Claude Code lists for each question: pods use `pods_list_in_namespace`, the VM uses `resources_get` and the prompt `vm-troubleshoot`, and ingress uses `inspect_route`, `get_service_endpoints`, `get_coredns_config` and `netedge_query_prometheus`. Compare the answers with `oc get pods -n mcp-demo`, `oc get vm mcp-demo-vm -n mcp-demo -o yaml` and `oc get route openshift-mcp-server -n mcp-demo`. <!-- ev: use-core --> <!-- ev: use-kubevirt --> <!-- ev: use-netedge -->
+Look at the tool calls Claude Code lists for each question:
 
-`inspect_route` redacts private keys and certificates in the route. <!-- ev: netedge-redaction -->
+- pods use `pods_list_in_namespace` 
+- the VM uses `resources_get` and the prompt `vm-troubleshoot` 
+- ingress uses `inspect_route`, `get_service_endpoints`, `get_coredns_config` and `netedge_query_prometheus` 
+
+Compare the answers with `oc get pods -n mcp-demo`, `oc get vm mcp-demo-vm -n mcp-demo -o yaml` and `oc get route openshift-mcp-server -n mcp-demo`.
+
+`inspect_route` redacts private keys and certificates in the route. 
 
 ## Step 8: See what the server refuses
 
@@ -308,7 +315,7 @@ isError=True
 failed to list resources: Get "https://kubernetes.default.svc/api/v1/namespaces/mcp-demo/secrets": resource not allowed: /v1, Kind=Secret
 ```
 
-Look at the output: the call fails, and the server's deny list names the kind. <!-- ev: refuse-secret -->
+Look at the output: the call fails, and the server's deny list names the kind. 
 
 **A tool the identity may not run.** The `netedge` router tools run commands in the router pods, which needs the `pods/exec` right in `openshift-ingress`. The `view` role does not grant it, so the tools are offered but the cluster refuses the call.
 
@@ -323,9 +330,9 @@ unable to upgrade connection: pods "router-default-66894fc557-9s4tt" is forbidde
 no
 ```
 
-Look at the output: the call fails with a `forbidden` message from the cluster, and `oc auth can-i` answers `no`. Read-only mode does not hide these tools, because they are marked read-only; cluster RBAC is what stops them. <!-- ev: refuse-router-exec -->
+Look at the output: the call fails with a `forbidden` message from the cluster, and `oc auth can-i` answers `no`. Read-only mode does not hide these tools, because they are marked read-only; cluster RBAC is what stops them. 
 
-**A write tool, enabled.** Apply the same settings with `read_only = false` and `disable_destructive = false`, restart the server, and list the tools again. The image's built-in defaults turn both on, so both must be set to `false` to get write tools. <!-- ev: image-defaults -->
+**A write tool, enabled.** Apply the same settings with `read_only = false` and `disable_destructive = false`, restart the server, and list the tools again. The image's built-in defaults turn both on, so both must be set to `false` to get write tools. 
 
 ```sh
 oc apply -f 06-config-writes-on.yaml
@@ -349,7 +356,13 @@ failed to stop VirtualMachine: virtualmachines.kubevirt.io "mcp-demo-vm" is forb
 Always
 ```
 
-Look at the output: the write tools are in the list, `vm_lifecycle` fails with a `forbidden` message, and the VM's run strategy is still `Always`. The server's settings decide which tools exist; the token's role decides what a tool may do. Turn write tools off again:
+Look at the output:
+
+- the write tools are in the list
+- `vm_lifecycle` fails with a `forbidden` message
+- the VM's run strategy is still `Always`
+
+The server's settings decide which tools exist; the token's role decides what a tool may do. Turn write tools off again:
 
 ```sh
 oc apply -f 02-config.yaml
@@ -365,7 +378,7 @@ deployment "openshift-mcp-server" successfully rolled out
 24 tools
 ```
 
-Look at the last output: `vm_lifecycle` and `pods_delete` are gone from the list, and the count is back to 24. Right after a restart the route can take a few seconds to send traffic to the new pod, so if the last command prints nothing, run it again. <!-- ev: writes-on-rbac -->
+Look at the last output: `vm_lifecycle` and `pods_delete` are gone from the list, and the count is back to 24. Right after a restart the route can take a few seconds to send traffic to the new pod, so if the last command prints nothing, run it again. 
 
 ## Clean-up
 
@@ -393,7 +406,7 @@ Error from server (NotFound): clusterrolebindings.rbac.authorization.k8s.io "mcp
 Error from server (NotFound): clusterrolebindings.rbac.authorization.k8s.io "mcp-viewer-monitoring" not found
 ```
 
-Look at the last two commands: they report that the namespace and both cluster role bindings are gone. Deleting the namespace removes the VM's disk, the service account and the serving certificate secret. Issued tokens stop working when the service account is deleted. The token file was in `$MCP_WORK`, which the `rm` command removes. <!-- ev: cleanup -->
+Look at the last two commands: they report that the namespace and both cluster role bindings are gone. Deleting the namespace removes the VM's disk, the service account and the serving certificate secret. Issued tokens stop working when the service account is deleted. The token file was in `$MCP_WORK`, which the `rm` command removes. 
 
 ## Next steps
 

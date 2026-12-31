@@ -1,10 +1,9 @@
 # Fix a failing deployment with the OpenShift Lightspeed agent
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Let the OpenShift Lightspeed agent diagnose a failing deployment on OpenShift 5, review the fix it proposes, and approve each stage in the console.
 
-Time: 40 minutes
+**Time:** 40 minutes
 
 This is part 2 of 2. It needs the operator from [part 1](README.md).
 
@@ -20,7 +19,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/lightspeed-agent.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The secret `agent-llm-credentials` holds the model key (step 1).
 2. The `Agent` named `default` and the `LLMProvider` named `agent-llm` send prompts to the Anthropic API (step 2).
@@ -47,7 +46,7 @@ You need:
 - An Anthropic API key. The manifest uses the `Anthropic` provider type. To use another provider, change `03-agent-provider.yaml` and the secret entry to match the [LLMProvider API](https://github.com/openshift/lightspeed-agentic-operator/blob/main/config/crd/bases/agentic.openshift.io_llmproviders.yaml).
 - `envsubst` on your workstation.
 
-Run the commands from `tutorials/lightspeed`. Download the files for this tutorial from this page: [openshift-v5-lightspeed.tar.gz](../../../openshift-v5-lightspeed.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/lightspeed`. The files are also in [openshift-v5-lightspeed.tar.gz](../../../openshift-v5-lightspeed.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Store the agent's model key
 
@@ -65,7 +64,6 @@ secret/agent-llm-credentials created
 
 Look at the output: the cluster reports that the secret was created. For the `Anthropic` provider type the secret must hold the entry `ANTHROPIC_API_KEY` ([LLMProvider API](https://github.com/openshift/lightspeed-agentic-operator/blob/main/config/crd/bases/agentic.openshift.io_llmproviders.yaml)).
 
-<!-- ev: agent-secret-key -->
 
 ## Step 2: Define the provider, the agent and the approval policy
 
@@ -100,8 +98,6 @@ Look at the list: each resource is there, and the `SUSPENDED` column of `agentic
 
 Reload the console. A navigation section named **Agentic Runs** appears, with the link **Agentic runs**.
 
-<!-- ev: approval-defaults -->
-<!-- ev: suspend-switch -->
 
 ## Step 3: Create the fault
 
@@ -148,7 +144,6 @@ clusterrole.rbac.authorization.k8s.io/lightspeed-agent-fixer created
 rolebinding.rbac.authorization.k8s.io/lightspeed-agent-fixer created
 ```
 
-<!-- ev: agent-rbac-prerequisites -->
 
 ## Step 5: Start a run and approve the analysis
 
@@ -175,8 +170,6 @@ In the console, go to **Agentic Runs** > **Agentic runs** and select `fix-web`. 
 
 The analysis took about 60 seconds. It found that the deployment reads the config map key `mode` while the config map holds `Mode`, and that keys are case-sensitive. It offered two plans: plan 1, labelled **AI recommended** in the console, changes the deployment to read `Mode`; plan 2 adds a `mode` key to the config map. Each plan lists the permissions the agent needs to apply it, and a way to undo it.
 
-<!-- ev: run-stages -->
-<!-- ev: analysis-sandbox -->
 
 ## Step 6: Approve the fix and the verification
 
@@ -205,8 +198,6 @@ web-6cf44f6fdc-bct4p   1/1     Running   0          4m11s
 
 The pod is `Running` and `Ready`. The config map is unchanged, because plan 1 changed the deployment instead. The run's final state shows only in the console; `oc get agenticrun` lists only its name and age. The agent does not apply a fix without your approval, and a person in `system:cluster-admins` is the only one who can give it ([approval specification](https://github.com/openshift/lightspeed-agentic-operator/blob/main/.ai/spec/what/approval.md)).
 
-<!-- ev: fix-applied -->
-<!-- ev: approver-group -->
 
 ## Clean-up
 
@@ -246,7 +237,7 @@ To remove the `watsonx-credentials` secret and the `openshift-lightspeed` namesp
 
 ## Next steps
 
-- Read what the agent may do on its own: [agentic operator README](https://github.com/openshift/lightspeed-agentic-operator/blob/main/README.md) describes the `oc agentic` command line plugin, the suspend switch and the alerts adapter that starts runs from firing alerts.
+- Read what the agent may do on its own. The `oc agentic` command line plugin, the suspend switch and the alerts adapter that starts runs from firing alerts are described in the [agentic operator README](https://github.com/openshift/lightspeed-agentic-operator/blob/main/README.md).
 
 ## Where these come from
 

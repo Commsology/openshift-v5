@@ -1,10 +1,9 @@
 # Control VM power and media with KubeVirt Redfish
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
 Deploy KubeVirt Redfish on OpenShift Virtualization 5.0, then use `curl` to list a VM as a Redfish system, power it off and on, and insert and eject an ISO.
 
-Time: 60 minutes
+**Time:** 60 minutes
 
 By the end of this tutorial you will have:
 
@@ -20,7 +19,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/vm-redfish.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The route `kubevirt-redfish` ends TLS at the cluster router and passes plain HTTP to the service (step 4).
 2. The Redfish service runs as the deployment `kubevirt-redfish`, with the cluster permissions from step 1 (steps 1 and 4).
@@ -44,15 +43,13 @@ Bold labels are created or changed in this tutorial. Grey labels were already th
 You need:
 
 - `oc` logged in to the cluster as a cluster administrator.
-- OpenShift Virtualization 5.0 installed. KubeVirt Redfish is generally available in 5.0 ([Red Hat release notes, CNV-83420](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/virtualization/release-notes#virt-5-0-new_virt-5-0-release-notes)).
-
-<!-- ev: ga-status -->
+- OpenShift Virtualization 5.0 installed. KubeVirt Redfish is generally available in 5.0 ([Red Hat release notes, CNV-83420](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/virtualization/release-notes#virt-5-0-new_virt-5-0-release-notes)). 
 - `curl`, `jq`, `openssl` and `htpasswd` on your workstation. `htpasswd` comes from the `httpd-tools` package on Linux and is installed on macOS.
 - Network access to the cluster API and to the route host names under your cluster's `apps` domain.
 - Outbound access from the cluster to `registry.redhat.io` for the service image, to `quay.io` for the demo VM disk, and to `dl-cdn.alpinelinux.org` for the ISO.
 - A storage class that every node can reach. The template `manifests/03-redfish-config.yaml.tmpl` sets `storage_class` to `ibmc-vpc-file-vm`, the IBM Cloud VPC file storage class. Change it before step 3 if your cluster uses another class. The Red Hat procedure says not to use a node-local class such as LVM Storage for the media volume.
 
-Run the commands from `tutorials/vm-redfish`. Download the files for this tutorial from this page: [openshift-v5-vm-redfish.tar.gz](../../openshift-v5-vm-redfish.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/vm-redfish`. The files are also in [openshift-v5-vm-redfish.tar.gz](../../openshift-v5-vm-redfish.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Create the namespace and the permissions
 
@@ -75,7 +72,7 @@ yes
 no
 ```
 
-The first `can-i` line answers `yes` for the `kubevirt-redfish` account and the second answers `no` for the `default` account. The start, stop and restart actions are not checked here: the Redfish service calls them through the VM subresources in the `subresources.kubevirt.io` API group, and a direct `can-i` check on those names does not return a useful answer.
+The first `can-i` line answers `yes` for the `kubevirt-redfish` account and the second answers `no` for the `default` account. The start, stop and restart actions are not checked here. The Redfish service calls them through the VM subresources in the `subresources.kubevirt.io` API group, and a direct `can-i` check on those names does not return a useful answer.
 
 The cluster role has these rules (Red Hat lists the same rules in [Install KubeVirt Redfish](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/virtualization/postinstallation-configuration#virt-kubevirt-redfish)):
 
@@ -201,7 +198,6 @@ redfish "https://$REDFISH_HOST/redfish/v1/Systems/redfish-demo.demo" | jq '{Id, 
 
 The first request has no credentials, and the service answers `401`.
 
-<!-- ev: unauthenticated-401 -->
 
 The second lists the systems: one member, `redfish-demo.demo`. The VM `hidden` is absent because it has no `redfish-enabled` label. The third shows `PowerState` of `On`.
 
@@ -209,7 +205,6 @@ The second lists the systems: one member, `redfish-demo.demo`. The VM `hidden` i
 
 The `ComputerSystem.Reset` action powers a system. The system lists seven `ResetType` values in `ResetType@Redfish.AllowableValues`: `On`, `ForceOff`, `GracefulShutdown`, `ForceRestart`, `GracefulRestart`, `Pause` and `Resume`. Red Hat documents only `On`, `ForceOff` and `GracefulShutdown`, and this page uses only those.
 
-<!-- ev: reset-types -->
 
  Send `ForceOff`, read the VM from both sides, then send `On`.
 
@@ -249,17 +244,17 @@ The `ForceOff` request returns the same body with the message `Power action Forc
 
 After `ForceOff`, the Redfish `PowerState` reads `Off` and `oc get vm` shows `Stopped`. After `On`, `PowerState` reads `On` again. `ForceOff` sets the `runStrategy` of the VM to `Halted` and `On` sets it to `Always`.
 
-<!-- ev: reset-runstrategy -->
 
 ## Step 7: Insert an ISO as virtual media
 
 Power the VM off first and wait until it is `Stopped`.
 
-<!-- ev: running-vm-restart -->
 
 On a running VM, `InsertMedia` returns 202 and edits the VM spec, but the running VM instance does not get the CD drive. The VM then shows a `RestartRequired` condition and the ISO is not usable until the VM restarts.
 
-Then insert the Alpine Linux virtual ISO (about 64 MB). The service creates a PVC named `demo-bootiso-<timestamp>-<n>` in `redfish-demo`, on the storage class from the configuration. A helper pod named `copy-iso-...` copies the ISO into the PVC. The service attaches the PVC to the VM as a SATA CD drive named `cdrom0`. No DataVolume is created. The PVC is 10Gi because the file storage class rounds up the 3Gi set in the configuration.
+Then insert the Alpine Linux virtual ISO (about 64 MB). The service creates a PVC named `demo-bootiso-<timestamp>-<n>` in `redfish-demo`, on the storage class from the configuration. A helper pod named `copy-iso-...` copies the ISO into the PVC.
+
+The service attaches the PVC to the VM as a SATA CD drive named `cdrom0`. No DataVolume is created. The PVC is 10Gi because the file storage class rounds up the 3Gi set in the configuration.
 
 ```sh
 redfish -X POST -H 'Content-Type: application/json' -d '{"ResetType":"ForceOff"}' "$BASE/Actions/ComputerSystem.Reset" >/dev/null
@@ -297,17 +292,14 @@ The `202 Accepted` response is a Redfish `Task`. The `Inserted` loop ends when t
 
 The VM lists the volumes `rootdisk cdrom0`, and the last command prints the name of the `copy-iso` pod, which was still `Running` at that point.
 
-<!-- ev: insert-media -->
 
 `Inserted` becomes `true` when the PVC binds. That happens before the copy pod has finished copying the ISO. Before you boot the VM from the ISO, run `oc get pod -n redfish-demo` and wait until the `copy-iso` pod is gone or shows `Completed`.
 
-<!-- ev: inserted-before-copy -->
 
 ## Step 8: Eject the ISO
 
 Detach the ISO and check that the VM no longer has the volume. `EjectMedia` takes an empty JSON body, returns HTTP 200, and deletes the PVC and the helper pod. Ejecting while the helper pod is still copying works. The persistent volume behind the PVC is reclaimed within about 40 seconds.
 
-<!-- ev: eject-deletes-pvc -->
 
 ```sh
 redfish -i -X POST -H 'Content-Type: application/json' -d '{}' "$BASE/VirtualMedia/Cd/Actions/VirtualMedia.EjectMedia" | head -1
@@ -337,7 +329,6 @@ pod/copy-iso-demo-bootiso-1794595510-807785-1794595510   1/1     Terminating   0
 
 The cluster role in Step 1 grants rights on every namespace. A namespaced Role in `redfish-demo`, with a small ClusterRole for the two cluster-scoped reads (`namespaces` and `storageclasses`, `get` and `list`), was enough for listing, `ForceOff`, `On`, `InsertMedia` and `EjectMedia`. The Role holds the same rules as the cluster role, without the two cluster-scoped ones.
 
-<!-- ev: tighter-permissions -->
 
 ```sh
 oc delete clusterrolebinding kubevirt-redfish-binding
@@ -362,7 +353,9 @@ deployment "kubevirt-redfish" successfully rolled out
 1
 ```
 
-The count is `1`. The service restarts so that it reads with the new rights. To remove these objects, run `oc delete clusterrolebinding kubevirt-redfish-reads` and `oc delete clusterrole kubevirt-redfish-reads` before the clean-up in Next steps. The Role and RoleBinding go with the namespace. After this section, the `kubevirt-redfish-binding` delete in Next steps returns `NotFound`; the other deletes still run.
+The count is `1`. The service restarts so that it reads with the new rights.
+
+To remove these objects, run `oc delete clusterrolebinding kubevirt-redfish-reads` and `oc delete clusterrole kubevirt-redfish-reads` before the clean-up in Next steps. The Role and RoleBinding go with the namespace. After this section, the `kubevirt-redfish-binding` delete in Next steps returns `NotFound`; the other deletes still run.
 
 ## Next steps
 

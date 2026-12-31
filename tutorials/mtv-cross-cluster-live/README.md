@@ -1,10 +1,9 @@
 # Live migrate a VM between OpenShift clusters with MTV
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
 Move a running VM between two OpenShift 5.0 clusters in one IBM Cloud VPC with an MTV live plan, prove the guest kept its state, and move it back.
 
-Time: 90 minutes
+**Time:** 90 minutes
 
 By the end of this tutorial you will have:
 
@@ -19,7 +18,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/mtv-cross-cluster-live.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels were already there.
+Bold: created on this page. Grey: already there.
 
 1. Four reserved IP addresses bound to the management VNI of each cluster, and the security group rules that admit ports 9185, 32768-60999 and 6443 (step 2).
 2. The migration network, a NetworkAttachmentDefinition on each cluster, given to OpenShift Virtualization (step 3).
@@ -51,7 +50,7 @@ You need two single-node OpenShift 5.0.1 clusters in one IBM Cloud VPC, each wit
 | Security group | `<SRC_SG_NAME>` | `<DST_SG_NAME>` |
 | Storage class | `lvms-vg1` | `lvms-vg1` |
 
-Table 1. The two clusters used on this page. The commands read the names in angle brackets from the variables you set in this section.
+Table 1. The two clusters used on this page. The commands read the names in angle brackets from the variables you set here.
 
 Both clusters are in one VPC and one resource group. The network ACL of the VPC already allows traffic between the two subnets, so only security group rules are missing.
 
@@ -82,9 +81,8 @@ ibmcloud target -g <resource group>
 
 **Support status.** Red Hat labelled cross-cluster live migration a Technology Preview feature in OpenShift Virtualization 4.20: "Cross-cluster live migration is a Technology Preview feature only. Technology Preview features are not supported with Red Hat production service level agreements (SLAs)." ([4.20 guide](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html-single/virtualization/index#virt-enabling-cclm-for-vms)). The [OpenShift 5.0 section on the cross-cluster migration network](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/virtualization/index#virt-configuring-cross-cluster-live-migration-network) and the [MTV 5.0 live migration chapter](https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/5.0/html-single/planning_your_migration_to_red_hat_openshift_virtualization/index#assembly_live-migration_mtv) carry no Technology Preview label and no statement that the feature is generally available. Upstream, the KubeVirt feature gate `DecentralizedLiveMigration` is Alpha ([VEP 24](https://github.com/kubevirt/enhancements/issues/24)). Confirm the support status with Red Hat before you use the feature in production.
 
-<!-- ev: support-status -->
 
-Run the commands from `tutorials/mtv-cross-cluster-live`. Download the files for this tutorial from this page: [openshift-v5-mtv-cross-cluster-live.tar.gz](../../openshift-v5-mtv-cross-cluster-live.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/mtv-cross-cluster-live`. The files are also in [openshift-v5-mtv-cross-cluster-live.tar.gz](../../openshift-v5-mtv-cross-cluster-live.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Check the feature settings on both clusters
 
@@ -106,7 +104,6 @@ true
 
 On both clusters the `HyperConverged` feature gates are empty, the KubeVirt gate list contains `DecentralizedLiveMigration`, and the MTV setting is `true`. Nothing needs changing.
 
-<!-- ev: feature-gates -->
 
 If a cluster shows a different result, [Red Hat's 4.20 procedure](https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html-single/virtualization/index#virt-enabling-cclm-for-vms) sets both.
 
@@ -120,7 +117,6 @@ The two clusters exchange three kinds of traffic on their management networks:
 
 The VPC delivers traffic only to an address that is bound to a VNI. So the migration network gets four addresses on each management subnet, reserved and bound to the management VNI of that cluster. Four cover one for `virt-handler`, one for the synchronization controller and two spare. Without the binding, the VPC drops the packets.
 
-<!-- ev: network-recipe -->
 
 Look up the IDs by name:
 
@@ -204,7 +200,6 @@ r010-...    inbound     10.243.0.0/24     tcp Ports:Min=6443,Max=6443     sno-v5
 
 Each VNI lists the four `sno-v5x-mig-` addresses, and the destination security group rules include the three new ones.
 
-<!-- ev: sg-ports -->
 
 ## Step 3: Create the migration network on both clusters
 
@@ -212,9 +207,7 @@ A running VM copies its memory and disk between two `virt-handler` pods. By defa
 
 The NAD uses the `ipvlan` plugin in `l2` mode on `br-ex`, with `whereabouts` handing out addresses from the reserved range and a route to the other cluster's management subnet. Two choices matter:
 
-<!-- ev: ipvlan-not-macvlan -->
-- **ipvlan, not macvlan.** A macvlan pod gets its own MAC address. The VPC drops frames from a MAC address it did not assign, so ARP gets no answer and the pod reports "No route to host". ipvlan shares the MAC address of the network card, which the VPC knows.
-<!-- ev: whereabouts-not-static -->
+- **ipvlan, not macvlan.** A macvlan pod gets its own MAC address. The VPC drops frames from a MAC address it did not assign, so ARP gets no answer and the pod reports "No route to host". ipvlan shares the MAC address of the network card, which the VPC knows. 
 - **A whereabouts range, not one static address.** Both `virt-handler` and `virt-synchronization-controller` attach the migration NAD. A static address gives both pods the same IP, and the synchronization controller stays in `ContainerCreating` with "address already in use". A range gives each pod its own address.
 
 Apply the NAD on each cluster and set it as the migration network:
@@ -272,13 +265,16 @@ virt-handler-9jx6z 10.243.128.200
 virt-synchronization-controller-cbf487875-j8l6z 10.243.128.201
 ```
 
-Each of the four pods lists an address from the range of its cluster. Whereabouts assigns the addresses from the range, so the values on your clusters can differ from this example. Addresses that stay unused are free for other pods. A pod with `no migration0` started before the network was set. Delete it so that it restarts.
+Each of the four pods lists an address from the range of its cluster. Whereabouts assigns the addresses from the range, so the values on your clusters can differ from this example. Addresses that stay unused are free for other pods.
 
-<!-- ev: migration-network -->
+A pod with `no migration0` started before the network was set. Delete it so that it restarts.
+
 
 ## Step 4: Give MTV on the source cluster access to the destination cluster
 
-The plan runs on the source cluster, so MTV there needs a provider for the destination cluster. The provider holds the API address of the destination cluster and the token of a service account. The `live-migration-role` cluster role is the role from the [OpenShift 5.0 guide](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/virtualization/index#virt-creating-long-lived-account-and-token_virt-about-mtv-providers). It lets the account create the VM, its disks and its migration object on the destination cluster. The manifest `manifests/04-provider-sno-v5b.yaml` names the provider `sno-v5b`, its secret `sno-v5b-provider-secret` and the API address of the destination cluster. Change the address to yours. The clean-up deletes the provider and the secret by these names.
+The plan runs on the source cluster, so MTV there needs a provider for the destination cluster. The provider holds the API address of the destination cluster and the token of a service account. The `live-migration-role` cluster role is the role from the [OpenShift 5.0 guide](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/virtualization/index#virt-creating-long-lived-account-and-token_virt-about-mtv-providers). It lets the account create the VM, its disks and its migration object on the destination cluster.
+
+The manifest `manifests/04-provider-sno-v5b.yaml` names the provider `sno-v5b`, its secret `sno-v5b-provider-secret` and the API address of the destination cluster. Change the address to yours. The clean-up deletes the provider and the secret by these names.
 
 Create the tutorial namespace on both clusters. The VM lives in it on the source cluster, and the service account lives in it on the destination cluster. Then create the role, the account, the binding and the token secret on the destination cluster:
 
@@ -320,11 +316,16 @@ sno-v5b   openshift   Staging           True                    https://api.sno-
 
 The provider shows `Staging` right after the apply and `Ready` about 15 seconds later. Run the last command again until the `READY` column shows `True` for the destination provider. If the provider cannot connect, the destination security group is missing the 6443 rule from step 2.
 
-<!-- ev: provider-ready -->
 
 ## Step 5: Create the test VM on the source cluster
 
-The VM is a Fedora guest with two cores and 2 GiB of memory, and a 10 GiB block disk on `lvms-vg1`. At first boot, cloud-init writes three things that a migration must not change: a 20 MB random file with its checksum, a text marker, and a service that appends one line every 0.1 seconds to a log. Each log line holds the time with fractions of a second and the boot ID, so a restart would show as a second boot ID, and a pause would show as a gap in the time.
+The VM is a Fedora guest with two cores and 2 GiB of memory, and a 10 GiB block disk on `lvms-vg1`. At first boot, cloud-init writes three things that a migration must not change:
+
+- a 20 MB random file with its checksum
+- a text marker
+- a service that appends one line every 0.1 seconds to a log
+
+Each log line holds the time with fractions of a second and the boot ID. A restart would therefore show as a second boot ID, and a pause would show as a gap in the time.
 
 ```sh
 ssh-keygen -t ed25519 -N '' -f ./xlm-key -q
@@ -343,14 +344,19 @@ xlm-vm1   87s   Running   10.128.0.250   sno-v5-host1.sno-v5.ibmcloud.private   
 
 Record the boot ID, the marker and the checksum inside the guest. If ssh reports `connection refused`, wait 30 seconds and run it again.
 
-<!-- ev: ssh-retry -->
 
 ```sh
 ssh_vm() { KUBECONFIG="$1" virtctl ssh fedora@vm/xlm-vm1 -n xlm-demo -i ./xlm-key -t "-o IdentitiesOnly=yes" -t "-o StrictHostKeyChecking=no" -t "-o UserKnownHostsFile=/dev/null" -c "$2"; }
 ssh_vm $SRC 'cat /proc/sys/kernel/random/boot_id; sudo cat /root/marker.txt; sudo sha256sum -c /root/marker.sha256'
 ```
 
-The helper sets the kubeconfig through `KUBECONFIG`, because `virtctl ssh` ignores `--kubeconfig` and falls back to your default kubeconfig. `IdentitiesOnly=yes` makes ssh offer only the tutorial key, so keys in your ssh agent cannot cause "Too many authentication failures". `UserKnownHostsFile=/dev/null` keeps the VM's host key out of your `~/.ssh/known_hosts`. ssh prints a `Warning: Permanently added` line before each result. The outputs on this page omit it. The commands read `/root` with `sudo`, because the `fedora` user cannot read it.
+The helper sets the kubeconfig through `KUBECONFIG`, because `virtctl ssh` ignores `--kubeconfig` and falls back to your default kubeconfig.
+
+`IdentitiesOnly=yes` makes ssh offer only the tutorial key, so keys in your ssh agent cannot cause "Too many authentication failures".
+
+`UserKnownHostsFile=/dev/null` keeps the VM's host key out of your `~/.ssh/known_hosts`. ssh prints a `Warning: Permanently added` line before each result. The outputs on this page omit it.
+
+The commands read `/root` with `sudo`, because the `fedora` user cannot read it.
 
 ```text
 5a04de49-4140-45b1-906b-aa8e873eb78f
@@ -360,13 +366,14 @@ xlm-marker-1
 
 Note the boot ID. The marker reads `xlm-marker-1` and the checksum check reports `OK`.
 
-<!-- ev: vm-create -->
 
 The test VM uses a `masquerade` interface on the pod network, a cores-and-memory definition and a block disk on RWO storage. A VM that uses a cluster-scoped instance type or preference needs the same instance type or preference on the destination cluster first.
 
 ## Step 6: Live migrate the VM to the destination cluster
 
-The maps tell MTV how to translate the VM's settings on the other side. The network map sends the pod network to the pod network. The source is `{type: pod}` with no name, because the pod network has no name: giving it one fails with "Source network has ambiguous ref". The storage map sends `lvms-vg1` to `lvms-vg1` as `ReadWriteOnce`. A live migration copies the disk over the network into a new, empty volume, so the disk does not need to be shared.
+The maps tell MTV how to translate the VM's settings on the other side. The network map sends the pod network to the pod network. The source is `{type: pod}` with no name, because the pod network has no name: giving it one fails with "Source network has ambiguous ref".
+
+The storage map sends `lvms-vg1` to `lvms-vg1` as `ReadWriteOnce`. A live migration copies the disk over the network into a new, empty volume, so the disk does not need to be shared.
 
 The plan has type `live`. The source provider is `host` (this cluster) and the destination provider is the one from step 4. Apply the maps and the plan, then wait for the plan to become ready:
 
@@ -422,11 +429,9 @@ oc --kubeconfig $DST get vmim -n xlm-demo -o json | jq -c '[.items[0] | .. | (.t
 
 The plan took 29 seconds in one run and about 30 seconds in another. The memory and disk copy took about four seconds.
 
-<!-- ev: timings -->
 
 The target node address and the synchronization address come from the migration ranges of step 3, not from the pod network (10.128.0.0/14). They show that the traffic used the migration network.
 
-<!-- ev: migration-addresses -->
 
 ## Step 7: Verify the VM on the destination cluster
 
@@ -451,7 +456,6 @@ up 1 minute
 
 The VMI on the destination cluster is `Running`. The VM on the source cluster is `Stopped` and its VMI is gone. The DataVolume and the PVC stay behind on the source cluster until the VM is deleted in step 8. The boot ID is the same as in step 5, so the guest did not restart. `marker.txt` reads `xlm-marker-1` and the checksum check reports `OK`.
 
-<!-- ev: guest-state-kept -->
 
 The counter log has a line every 0.1 seconds, so a gap between two lines is a pause of the guest. List the gaps longer than 0.3 seconds, the largest gap and the boot IDs in the log:
 
@@ -464,9 +468,10 @@ ssh_vm $DST "sudo awk 'NR>1 {d=\$1-p; if (d>m) m=d; if (d>0.3) print \"gap of\",
 5a04de49-4140-45b1-906b-aa8e873eb78f
 ```
 
-The largest gap is the pause. A normal gap is 0.1 seconds plus the time to run the loop. KubeVirt ends the pause within its downtime limit of 900 milliseconds by default, so a gap longer than a second points to a stall in the guest. The log shows one boot ID. The largest gap was 0.157 seconds.
+The largest gap is the pause. A normal gap is 0.1 seconds plus the time to run the loop. KubeVirt ends the pause within its downtime limit of 900 milliseconds by default, so a gap longer than a second points to a stall in the guest.
 
-<!-- ev: pauses -->
+The log shows one boot ID. The largest gap was 0.157 seconds.
+
 
 ## Step 8: Migrate the VM back to the source cluster
 
@@ -474,7 +479,6 @@ The reverse plan runs on the source cluster as well. This time the source provid
 
 The stopped VM `xlm-vm1` still exists on the source cluster, and it is the target name of the reverse move. Delete it first. Without the deletion the reverse plan reports "Target VM already exists" and never becomes ready. The DataVolume and the PVC go with the VM.
 
-<!-- ev: target-vm-exists -->
 
 ```sh
 oc --kubeconfig $SRC delete vm xlm-vm1 -n xlm-demo
@@ -512,13 +516,12 @@ xlm-marker-1
 
 The boot ID and the checksum are unchanged after the second move, and the log holds one boot ID. The largest gap over both moves was still 0.157 seconds, so the pause of the move back was at most that.
 
-<!-- ev: pauses -->
 
 The `Stopped` VM on the destination cluster stays there until clean-up.
 
 ## Troubleshooting
 
-**The target VM stays in `WaitingForReceiver`.** A migration over a network that only half works leaves a VMIM on each cluster and a target VM that never starts. Delete both VMIMs and the target VM, as the [KubeVirt guide](https://kubevirt.io/user-guide/compute/decentralized_live_migration/) describes, fix the network, and start the migration again:
+**The target VM stays in `WaitingForReceiver`.** A migration over a network that only half works leaves a VMIM on each cluster and a target VM that never starts. Delete both VMIMs and the target VM, as described in the [KubeVirt guide](https://kubevirt.io/user-guide/compute/decentralized_live_migration/), fix the network, and start the migration again:
 
 ```sh
 oc --kubeconfig $SRC delete vmim --all -n xlm-demo
@@ -526,15 +529,12 @@ oc --kubeconfig $DST delete vmim --all -n xlm-demo
 oc --kubeconfig $DST delete vm xlm-vm1 -n xlm-demo
 ```
 
-<!-- adapted from the spike log: the log names the objects to delete, not the commands. The state did not occur in either run, so these commands have not been run. -->
-<!-- ev: stuck-waiting -->
 
 **The synchronization controller stays in `ContainerCreating` with "address already in use".** The NAD has a static address. Use the whereabouts range from step 3.
 
 **The provider cannot reach the destination cluster.** The destination security group rule for TCP 6443 from 10.243.0.0/24 is missing.
 
-<!-- ev: br-vm-port -->
-**Another way, not used here: the VM network card.** On the destination cluster an ipvlan network on the VM network card worked. On the source cluster that card is a port of the Open vSwitch bridge `br-vm`, so ipvlan needed an extra internal port. The port was removed within about 10 minutes, because the existing `br-vm` node network configuration policy re-applies its own port list. The management network interface in this page needs no host change.
+**Another way, not used here: the VM network card.** On the destination cluster an ipvlan network on the VM network card worked. On the source cluster that card is a port of the Open vSwitch bridge `br-vm`, so ipvlan needed an extra internal port. The port was removed within about 10 minutes, because the existing `br-vm` node network configuration policy re-applies its own port list. The management network interface used here needs no host change.
 
 ## Next steps
 

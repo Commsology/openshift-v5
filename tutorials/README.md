@@ -17,7 +17,7 @@ By the end of this page you will have:
 - **MTV**: the Migration Toolkit for Virtualization, which moves VMs from other platforms into OpenShift Virtualization.
 - **ODF**: OpenShift Data Foundation, Red Hat's storage add-on built on Ceph.
 
-Each tutorial has its own "Terms used in this page" section. [What is new in Red Hat OpenShift 5 and what was tried](../docs/whats-new.md) lists every feature, including the ones that could not be run.
+Each tutorial defines its own terms. Every feature, including the ones that could not be run, is listed in [What is new in Red Hat OpenShift 5 and what was tried](../docs/whats-new.md).
 
 ## 1. Platform
 

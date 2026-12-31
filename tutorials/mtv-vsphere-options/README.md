@@ -1,10 +1,9 @@
 # Use MTV 5.0 plan options to migrate vSphere VMs to OpenShift
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
-Use MTV 5.0 plan options on vSphere VMs: LUKS keys, excluded disks, deep inspection, access modes, node selectors, resume after failure and nesting.
+Use MTV 5.0 plan options on vSphere VMs (LUKS keys, excluded disks, deep inspection, access modes, node selectors, resume after failure and nesting).
 
-Time: 3 hours
+**Time:** 3 hours
 
 By the end of this tutorial you will have:
 
@@ -23,7 +22,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/mtv-vsphere-options.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels were already there.
+Bold: created on this page. Grey: already there.
 
 1. The two source VMs `opt-cold` and `opt-warm` in vCenter (step 1).
 2. The provider `opt-vcenter`, the maps `opt-net` and `opt-storage-rwo`, and the VDDK image in `mtv-opt-demo` (step 2).
@@ -41,8 +40,6 @@ Bold labels are created on this page; grey labels were already there.
 - **Deep inspection**: a check that mounts the VM's disks through VDDK in a temporary pod and reports the guest OS, file systems and root device before any migration.
 - **VDDK**: the Virtual Disk Development Kit, the VMware library that MTV uses to read disks. Warm migration and deep inspection need it.
 - **Access mode**: the Kubernetes setting on a persistent volume claim that says how many nodes can mount the volume: `ReadWriteOnce`, `ReadWriteMany` or `ReadOnlyMany`.
-- **ResourceQuota**: a Kubernetes object that caps the total resources the pods of one namespace can request. This page uses one to make a conversion pod fail.
-- **btrfs**: the default root file system of the Fedora cloud image. libguestfs, the library behind deep inspection, cannot mount it in the MTV inspection pod.
 - **Cold migration**: the source VM is powered off and its disks are copied once.
 - **Warm migration**: the source VM keeps running while MTV copies changed blocks in repeated passes.
 
@@ -79,11 +76,15 @@ unset GOVC_RESOURCE_POOL GOVC_DATACENTER GOVC_FOLDER GOVC_NETWORK GOVC_CLUSTER
 
 The commands and manifests use the datacenter `IBMCloud`, the template `/IBMCloud/vm/perf-test/fedora-cloud-template`, the datastore `workload_share_v0gzt` and the network `perf-test-segment`. Replace each with yours.
 
-Run the commands from `tutorials/mtv-vsphere-options`. Download the files for this tutorial from this page: [openshift-v5-mtv-vsphere-options.tar.gz](../../openshift-v5-mtv-vsphere-options.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/mtv-vsphere-options`. The files are also in [openshift-v5-mtv-vsphere-options.tar.gz](../../openshift-v5-mtv-vsphere-options.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Create the two source VMs in vCenter
 
-Create a folder and clone the Fedora cloud template twice: `opt-cold` for the cold migration and `opt-warm` for the warm one. `scripts/create-vm.sh` gives each clone two extra 1 GiB disks and turns on change tracking, which deep inspection and warm migration need. The disk at `scsi0:1` holds a plain ext4 file system. The cloud-init script encrypts the disk at `scsi0:2` with LUKS at first boot, using `LUKS_PASSPHRASE`, and writes one marker file on it. Each guest installs VMware Tools. Warm migration reports a `Critical` condition on a guest without running VMware Tools.
+Create a folder and clone the Fedora cloud template twice: `opt-cold` for the cold migration and `opt-warm` for the warm one.
+
+`scripts/create-vm.sh` gives each clone two extra 1 GiB disks and turns on change tracking, which deep inspection and warm migration need. The disk at `scsi0:1` holds a plain ext4 file system. The cloud-init script encrypts the disk at `scsi0:2` with LUKS at first boot, using `LUKS_PASSPHRASE`, and writes one marker file on it.
+
+Each guest installs VMware Tools. Warm migration reports a `Critical` condition on a guest without running VMware Tools.
 
 ```sh
 ssh-keygen -t ed25519 -N '' -f $WORK/mtv-opt -q
@@ -117,7 +118,9 @@ Look at the output. `opt-cold` has three disks, the root disk and the two 1 GiB 
 
 Build the VDDK image in the namespace `mtv-opt-demo`, so the pods that MTV starts there pull it without extra permissions. The build uploads the whole folder you point it at, so put only the VDDK files and the Dockerfile in a folder of their own. The SSH key and the ISO images in `$WORK` must not go into the image.
 
-Then create the vCenter provider and the maps. The provider's secret holds the credentials, the vCenter certificate, the vCenter address in the `url` key and the certificate's SHA-1 fingerprint in the `fingerprint` key. Deep inspection in step 4 reads `url` and `fingerprint`. One network map sends the VM network to the pod network. One storage map sends the datastore to `lvms-vg1` with `accessMode: ReadWriteOnce`. The access mode is new in MTV 5.0. The console sets it on the Storage maps page under Advanced options, and the `StorageMap` resource holds it as `destination.accessMode`.
+Then create the vCenter provider and the maps. The provider's secret holds the credentials, the vCenter certificate, the vCenter address in the `url` key and the certificate's SHA-1 fingerprint in the `fingerprint` key. Deep inspection in step 4 reads `url` and `fingerprint`.
+
+One network map sends the VM network to the pod network. One storage map sends the datastore to `lvms-vg1` with `accessMode: ReadWriteOnce`. The access mode is new in MTV 5.0. The console sets it on the Storage maps page under Advanced options, and the `StorageMap` resource holds it as `destination.accessMode`.
 
 ```sh
 oc apply -f manifests/00-namespace.yaml
@@ -154,14 +157,17 @@ NAME                                              READY   AGE
 storagemap.forklift.konveyor.io/opt-storage-rwo   True    3s
 ```
 
-<!-- ev: govc-thumbprint-sha256 -->
 With govc 0.56, `govc about.cert -thumbprint` prints the host name and a SHA-256 hash instead of the SHA-1 fingerprint. The provider still goes `Ready` with that value, but the deep-inspection pod in step 4 fails within seconds and its logs are empty. The `-json` form returns the SHA-1 value.
 
-Look at the output. The build ends with `Push successful`. The provider `opt-vcenter` is `Ready`, `Connected` and has an inventory. The network map and the storage map are `Ready`. The `chmod` is needed because the files in the Broadcom archive have mode 0640 and the init container runs as a non-root user.
+Look at the output. The build ends with `Push successful`. The provider `opt-vcenter` is `Ready`, `Connected` and has an inventory. The network map and the storage map are `Ready`.
+
+The `chmod` is needed because the files in the Broadcom archive have mode 0640 and the init container runs as a non-root user.
 
 ## Step 3: Filter the VMs by guest OS in the console
 
-The plan wizard in MTV 5.0 shows the guest OS of each VM and has a Guest OS filter. The filter is a free-text box. It is not a list of supported guest OSes. Open the wizard and check how the filter treats the two lab VMs. The wizard creates no plan until you finish it, so cancel it at the end.
+The plan wizard in MTV 5.0 shows the guest OS of each VM and has a Guest OS filter. The filter is a free-text box. It is not a list of supported guest OSes.
+
+Open the wizard and check how the filter treats the two lab VMs. The wizard creates no plan until you finish it, so cancel it at the end.
 
 1. In the OpenShift web console, open **Migration for Virtualization** and then **Migration plans**, and click **Create plan**.
 2. On the **General** page, enter the plan name `opt-console`, the project `openshift-mtv`, the source provider `opt-vcenter` and the target provider `host`. Select a **Target project**, for example `mtv-opt-demo`, because the wizard does not continue without one. Click **Next**.
@@ -172,14 +178,12 @@ The plan wizard in MTV 5.0 shows the guest OS of each VM and has a Guest OS filt
 
 ![The Virtual machines page of the plan wizard with the Guest OS filter set to Fedora. The VMs opt-cold and opt-warm are listed with the guest OS Red Hat Fedora (64-bit).](images/step3-vm-guest-os-filter.png)
 
-<!-- ev: guest-os-filter -->
 Both lab VMs show the guest OS `Red Hat Fedora (64-bit)` and stay in the list with the filter `Fedora`.
 
 ## Step 4: Start deep inspection on the warm VM
 
 Deep inspection starts a temporary pod in `mtv-opt-demo` that uses VDDK to open the disks of `opt-warm` and reports its guest OS, file systems and root device. MTV takes a snapshot of the VM for the check, which does not change the VM's power state. The inspection is a `Conversion` resource with `spec.type: DeepInspection`. The console starts the same resource with **Inspect VMs** on a plan or provider page.
 
-<!-- ev: deep-inspection-secrets -->
 Deep inspection reads its secrets differently from a plan:
 
 - The provider secret needs the keys `url`, `user`, `password` and `fingerprint`. A key named `thumbprint` is ignored.
@@ -230,10 +234,10 @@ guestfsd: error: mount exited with status 32: mount: /tmp/btrfsXXXX: unknown fil
 virt-inspector: no operating system could be detected inside this disk image.
 ```
 
-<!-- ev: deep-inspection-btrfs -->
-Deep inspection cannot read the Fedora cloud image, because its root file system is btrfs and the libguestfs appliance in the inspection pod cannot mount it. The pod log then ends with the line `virt-inspector failed - disk appears to be encrypted`. That line is misleading here, because the LUKS key was found. Deep inspection needs a guest whose file systems libguestfs can read, such as ext4 or xfs. The lab vCenter has no cloud-init Linux template with an ext4 or xfs root to clone instead, so this tutorial shows the failure and goes on.
+Deep inspection cannot read the Fedora cloud image, because its root file system is btrfs, the default of that image. The library behind deep inspection is libguestfs, and its appliance in the inspection pod cannot mount btrfs. The pod log then ends with the line `virt-inspector failed - disk appears to be encrypted`. That line is misleading here, because the LUKS key was found.
 
-<!-- ev: conversion-pod-left -->
+Deep inspection needs a guest whose file systems libguestfs can read, such as ext4 or xfs. The lab vCenter has no cloud-init Linux template with an ext4 or xfs root to clone instead, so the steps here show the failure and go on.
+
 Deleting a failed `Conversion` does not remove its pod. It may or may not leave the snapshot `forklift-deep-inspection` on the VM: one run left it and another run found none. Remove the pod and the snapshot if it exists:
 
 ```sh
@@ -260,8 +264,10 @@ Create a cold plan for `opt-cold` that uses these options in one place:
 - The plan uses the storage map `opt-storage-rwo`, whose `accessMode: ReadWriteOnce` is set in the map, so the volumes MTV creates ask for `ReadWriteOnce` on `lvms-vg1`.
 
 Create the plan, start the migration and wait for it to finish.
-<!-- ev: timings -->
-The migration took about 3 minutes. Then read the volume claims, the VM's CPU features and the contents of the migrated guest. The plan shows the warnings `NetMapPreservingIPsOnPodNetwork` and `VMMissingGuestIPs`. Both are expected here, because the network map sends the VM to the pod network and the VM has no IP address in vCenter while it is powered off. Neither blocks the plan.
+
+The migration took about 3 minutes. Then read the volume claims, the VM's CPU features and the contents of the migrated guest.
+
+The plan shows the warnings `NetMapPreservingIPsOnPodNetwork` and `VMMissingGuestIPs`. Both are expected here, because the network map sends the VM to the pod network and the VM has no IP address in vCenter while it is powered off. Neither blocks the plan.
 
 ```sh
 oc apply -f manifests/04-plan-cold.yaml
@@ -290,23 +296,24 @@ luks-disk-marker
 ```
 
 
-<!-- ev: excluded-disk-skipped -->
-<!-- ev: rwo-access-mode -->
-<!-- ev: no-nesting-features -->
-<!-- ev: luks-secret-opens -->
-Two volume claims exist, for the root disk and the LUKS disk, and the plain disk has none. The `MODES` column shows `ReadWriteOnce` and the `CLASS` column shows `lvms-vg1`. The CPU features list `vmx` and `svm` with the policy `disable`. Inside the guest, `lsblk` lists the root disk `vda`, the LUKS disk `vdb` and the swap device `zram0`. The guest script opens the LUKS disk with the passphrase and prints `luks-disk-marker`, which shows that the encrypted disk arrived intact.
+Two volume claims exist, for the root disk and the LUKS disk, and the plain disk has none. The `MODES` column shows `ReadWriteOnce` and the `CLASS` column shows `lvms-vg1`. The CPU features list `vmx` and `svm` with the policy `disable`.
 
-### Known issue: a `ReadWriteMany` map on the file storage class
+Inside the guest, `lsblk` lists the root disk `vda`, the LUKS disk `vdb` and the swap device `zram0`. The guest script opens the LUKS disk with the passphrase and prints `luks-disk-marker`, which shows that the encrypted disk arrived intact.
 
-<!-- ev: rwx-importer-oom -->
-A storage map that sent the datastore to the file storage class `ibmc-vpc-file-vm` with `accessMode: ReadWriteMany` was run in the same lab. The access mode reached the volume claims, which showed `ReadWriteMany`. The disk transfer never finished. The CDI importer pods, which have a memory limit of 600M, were killed for running out of memory (`OOMKilled`) at about 10% of the 5 GiB disk and restarted about 26 times in 12 minutes. The file class also rounded the 5 GiB and 1 GiB volumes up to `10Gi`. This page uses `ReadWriteOnce` on `lvms-vg1` for that reason.
+### Known issue: a `ReadWriteMany` map on the file class
+
+A storage map that sent the datastore to the file storage class `ibmc-vpc-file-vm` with `accessMode: ReadWriteMany` was run in the same lab. The access mode reached the volume claims, which showed `ReadWriteMany`. The disk transfer never finished.
+
+The CDI importer pods have a memory limit of 600M. They were killed for running out of memory (`OOMKilled`) at about 10% of the 5 GiB disk and restarted about 26 times in 12 minutes. The file class also rounded the 5 GiB and 1 GiB volumes up to `10Gi`. This page uses `ReadWriteOnce` on `lvms-vg1` for that reason.
 
 ## Step 6: Run a warm migration with a convertor node selector and a forced failure
 
 Create a warm plan for `opt-warm` that sets `convertorNodeSelector` to `opt-convertor: "true"`. MTV 5.0 applies a node selector to the convertor pods of a warm migration. Earlier releases applied it to cold migrations only. Label the node first, because a selector that matches no node leaves the pod `Pending`.
 
-The next step resumes a migration after a failed conversion, so this step needs a failure. <!-- ev: wrong-luks-no-fail -->
-A wrong LUKS passphrase does not cause one. virt-v2v opens only the LUKS devices that hold the operating system. The LUKS disk in this tutorial is a data disk, so virt-v2v never opens it and the migration succeeds with any passphrase. The trigger that was run is a ResourceQuota that limits memory in `mtv-opt-demo` to 6Gi. The convertor pod asks for an 8Gi memory limit, so Kubernetes refuses to create it and the conversion fails after the disks are copied. The CDI importer pods stay under the quota.
+The next step resumes a migration after a failed conversion, so this step needs a failure. 
+A wrong LUKS passphrase does not cause one. virt-v2v opens only the LUKS devices that hold the operating system. The LUKS disk in this tutorial is a data disk, so virt-v2v never opens it and the migration succeeds with any passphrase. The trigger that was run is a ResourceQuota that limits memory in `mtv-opt-demo` to 6Gi. A ResourceQuota is a Kubernetes object that caps the total resources the pods of one namespace can request.
+
+The convertor pod asks for an 8Gi memory limit, so Kubernetes refuses to create it and the conversion fails after the disks are copied. The CDI importer pods stay under the quota.
 
 The plan turns preflight inspection off with `runPreflightInspection: false`, because preflight inspection cannot read the btrfs root file system, as step 4 showed.
 
@@ -340,14 +347,14 @@ WaitForFinalSnapshotConsolidation	Pending
 ```
 
 
-<!-- ev: node-selector-importer -->
 During the disk transfer, the CDI importer pods carried the node selector `opt-convertor:true`, so the selector reaches them in a warm migration. To check it, run `oc get pods -n mtv-opt-demo -o custom-columns=NAME:.metadata.name,SELECTOR:.spec.nodeSelector` while the transfer runs. The source VM `opt-warm` stays powered off after the failure. Do not power it on: the resume in the next step needs the copied disks to match the source.
 
 ## Step 7: Resume the warm migration as a new migration
 
-Delete the quota, then create a second `Migration` for the same plan with `resumeConversion: true`. MTV 5.0 starts it at the conversion stage and does not copy the disks again. Red Hat lists this as a Technology Preview feature. It needs a failed plan, a finished disk copy and a source VM that has not been powered on since the failure. The plan shows the condition `ConversionResumable` while these hold.
+Delete the quota, then create a second `Migration` for the same plan with `resumeConversion: true`. MTV 5.0 starts it at the conversion stage and does not copy the disks again. Red Hat lists this as a Technology Preview feature.
 
-<!-- ev: resume-new-migration -->
+It needs a failed plan, a finished disk copy and a source VM that has not been powered on since the failure. The plan shows the condition `ConversionResumable` while these hold.
+
 Setting `resumeConversion` on the failed `opt-warm` migration does nothing, because the controller logs `Migration ignored`. The resume must be a new `Migration`.
 
 ```sh
@@ -375,13 +382,24 @@ luks-disk-marker
 ```
 
 
-The migration reports `Succeeded`. The resume ran only `Initialize`, `ImageConversion` and `VirtualMachineCreation`. It has no `DiskTransfer` phase, which shows that MTV did not copy the disks again. The guest script prints `luks-disk-marker`. The guest can take a short time to accept SSH after the VM is ready, so the script retries. The console offers the same action: on the plan with the status `Incomplete`, click **Resume**.
+The migration reports `Succeeded`. The resume ran only `Initialize`, `ImageConversion` and `VirtualMachineCreation`. It has no `DiskTransfer` phase, which shows that MTV did not copy the disks again.
+
+The guest script prints `luks-disk-marker`. The guest can take a short time to accept SSH after the VM is ready, so the script retries. The console offers the same action: on the plan with the status `Incomplete`, click **Resume**.
 
 ## Clean-up
 
 Run this clean-up in the shell where you ran step 6, because `NODE` is set there. In a new shell, set `NODE` first with the `oc get nodes` command from step 6, or `oc label node` stops with the error "no name was specified".
 
-Delete the migrations, plans, maps, provider and secrets in `openshift-mtv`, the conversion records MTV leaves there, the quota, the node label, the target namespace (which holds the VDDK image build) and the vCenter folder with both VMs and their disk images. Then check that nothing is left. The commands name only objects this page created. The `vddk` build config and image stream that MTV owns stay as they are.
+Delete these:
+
+- the migrations, plans, maps, provider and secrets in `openshift-mtv`
+- the conversion records MTV leaves there
+- the quota
+- the node label
+- the target namespace (which holds the VDDK image build)
+- the vCenter folder with both VMs and their disk images
+
+Then check that nothing is left. The commands name only objects this page created. The `vddk` build config and image stream that MTV owns stay as they are.
 
 ```sh
 oc delete -f manifests/05-migration-cold.yaml -f manifests/08-migration-warm.yaml -f manifests/09-migration-warm-resume.yaml --ignore-not-found
@@ -421,9 +439,9 @@ The listing shows no object from this page. Only the provider `host` remains in 
 
 ## Next steps
 
-- The MTV 5.0 options for Windows source VMs (VMware driver removal, post-migration status, vNIC IP mode) need a Windows VM on the vSphere lab and two ForkliftController settings, and are not in this page.
+- The MTV 5.0 options for Windows source VMs (VMware driver removal, post-migration status, vNIC IP mode) need a Windows VM on the vSphere lab and two ForkliftController settings, and are not covered here.
 - Run a [cold and warm migration with the VDDK upload and without VDDK](../mtv-vsphere-vddk/README.md) to see what VDDK changes.
-- Read the Red Hat documentation for the options in this page: [MTV 5.0 planning guide](https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/5.0/html-single/planning_your_migration_to_red_hat_openshift_virtualization/index) and [MTV 5.0 migrating guide](https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/5.0/html-single/migrating_your_virtual_machines_to_red_hat_openshift_virtualization/index).
+- Read the Red Hat documentation for these options: [MTV 5.0 planning guide](https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/5.0/html-single/planning_your_migration_to_red_hat_openshift_virtualization/index) and [MTV 5.0 migrating guide](https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/5.0/html-single/migrating_your_virtual_machines_to_red_hat_openshift_virtualization/index).
 
 ## Where these come from
 

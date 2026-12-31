@@ -1,10 +1,9 @@
 # Load VDDK into MTV 5.0 and migrate with and without it
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
 Upload the VMware VDDK archive to MTV 5.0 from the console, migrate a VM cold with and without VDDK on OpenShift, and compare time and checksum.
 
-Time: 3 hours
+**Time:** 3 hours
 
 By the end of this tutorial you will have:
 
@@ -19,7 +18,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/mtv-vsphere-vddk.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels were already there.
+Bold: created on this page. Grey: already there.
 
 1. The three source VMs `vddk-up-cold`, `novddk-cold` and `appl-cold` in vCenter (step 2).
 2. The VDDK image that the console upload builds with the build config `vddk` (step 3).
@@ -75,11 +74,11 @@ unset GOVC_RESOURCE_POOL GOVC_DATACENTER GOVC_FOLDER GOVC_NETWORK GOVC_CLUSTER
 
 The commands and manifests use the datacenter `IBMCloud`, the template `/IBMCloud/vm/perf-test/fedora-cloud-template`, the datastore `workload_share_v0gzt` and the network `perf-test-segment`. Replace each with yours.
 
-Run the commands from `tutorials/mtv-vsphere-vddk`. Download the files for this tutorial from this page: [openshift-v5-mtv-vsphere-vddk.tar.gz](../../openshift-v5-mtv-vsphere-vddk.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/mtv-vsphere-vddk`. The files are also in [openshift-v5-mtv-vsphere-vddk.tar.gz](../../openshift-v5-mtv-vsphere-vddk.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Record the start state and check the network
 
-Record the state of the MTV-owned objects, so the clean-up can compare against it. Then run a pod that resolves the vCenter and ESXi names with the cluster's DNS and opens the ports MTV uses: 443 on vCenter, and 443 and 902 on each ESXi host.
+Record the state of the MTV-owned objects, so the clean-up can compare against it. Then run a pod that resolves the vCenter and ESXi names with the cluster's DNS. The pod opens the ports MTV uses: 443 on vCenter, and 443 and 902 on each ESXi host.
 
 ```sh
 scripts/vddk-state.sh | tee $WORK/vddk-before.txt
@@ -109,13 +108,18 @@ OPEN   esx002.example.com:443
 OPEN   esx002.example.com:902
 ```
 
-Look at the state record. The build counter and the image stream generation vary per cluster: the run behind this page started at 3 and 6. `is-status-tags` and `builds` are empty, and `feature_copy_appliance` is `false`. Only the provider `host` exists. Every network line starts with `OPEN`: seven lines, one for vCenter and two for each ESXi host. A `FAILED` line on a name means the cluster's DNS does not answer the VMware zone. A `FAILED` line on a port means the route or a firewall blocks it.
+Look at the state record. The build counter and the image stream generation vary per cluster: the run behind this page started at 3 and 6.
 
-<!-- ev: start-state-network -->
+`is-status-tags` and `builds` are empty, and `feature_copy_appliance` is `false`. Only the provider `host` exists.
+
+Every network line starts with `OPEN`: seven lines, one for vCenter and two for each ESXi host. A `FAILED` line on a name means the cluster's DNS does not answer the VMware zone. A `FAILED` line on a port means the route or a firewall blocks it.
+
 
 ## Step 2: Create the three source VMs
 
-Create a folder in vCenter and clone the Fedora cloud template three times with cloud-init. At first boot each guest installs VMware Tools and writes a 64 MiB file from a token. Compute the expected checksum of that file on your workstation first, before any VM exists. The VMs are `vddk-up-cold` (migrated with VDDK), `novddk-cold` (migrated without VDDK) and `appl-cold` (migrated through the copy appliance). Each VM is migrated once, so each migration starts from a source that no other migration touched.
+Create a folder in vCenter and clone the Fedora cloud template three times with cloud-init. At first boot each guest installs VMware Tools and writes a 64 MiB file from a token. Compute the expected checksum of that file on your workstation first, before any VM exists.
+
+The VMs are `vddk-up-cold` (migrated with VDDK), `novddk-cold` (migrated without VDDK) and `appl-cold` (migrated through the copy appliance). Each VM is migrated once, so each migration starts from a source that no other migration touched.
 
 ```sh
 ssh-keygen -t ed25519 -N '' -f $WORK/mtv-demo -q
@@ -144,17 +148,19 @@ Name:           vddk-up-cold
   Power state:  poweredOff
 ```
 
-Look at the output. The first line is the SHA-256 checksum to match later. The three VMs are `poweredOff`. A cold migration reads a powered-off VM and MTV expects no CD drive on it, so the loop removed the drive after VMware Tools reported running. Quote the `*` in a path: zsh stops with "no matches found" on an unquoted glob. `create-vm.sh` replaces a cloud-init image that is already on the datastore.
+Look at the output. The first line is the SHA-256 checksum to match later. The three VMs are `poweredOff`. A cold migration reads a powered-off VM and MTV expects no CD drive on it, so the loop removed the drive after VMware Tools reported running.
 
-<!-- ev: source-vms -->
+Quote the `*` in a path: zsh stops with "no matches found" on an unquoted glob. `create-vm.sh` replaces a cloud-init image that is already on the datastore.
+
 
 ## Step 3: Upload the VDDK archive in the console
 
 The provider wizard in the console accepts the VDDK tarball, builds an image from it inside the cluster and fills the VDDK init image field. The VDDK section also has a **Skip VDDK setup** option, which creates a provider with no VDDK image. This page does not use it: step 5 builds the provider with no VDDK image from a manifest.
 
-The files in the Broadcom archive have mode 0640, and the in-cluster build keeps the modes. The init container runs as a non-root user and cannot read files like that, so the plan fails with a `VDDKInvalid` condition. Unpack the archive, make every file readable and pack it again, then upload the new tarball. Set `VDDK_TARBALL` to the path of the Broadcom download. The build runs in the build config `vddk` in `openshift-mtv`. The same wizard creates the provider, so this step creates the provider `vcenter-vddk` as well.
+The files in the Broadcom archive have mode 0640, and the in-cluster build keeps the modes. The init container runs as a non-root user and cannot read files like that, so the plan fails with a `VDDKInvalid` condition. Unpack the archive, make every file readable and pack it again, then upload the new tarball.
 
-<!-- ev: defect-modes -->
+Set `VDDK_TARBALL` to the path of the Broadcom download. The build runs in the build config `vddk` in `openshift-mtv`. The same wizard creates the provider, so this step creates the provider `vcenter-vddk` as well.
+
 
 ```sh
 export VDDK_TARBALL=<path to VMware-vix-disklib-9.0.0.x86_64.tar.gz>
@@ -240,11 +246,12 @@ vcenter-vddk   vsphere   Ready    True    True        True        https://vcente
 
 Look at the output. The provider `vcenter-vddk` is `Ready`, `Connected` and has an inventory.
 
-<!-- ev: upload-build -->
 
 ### If the provider stays Staging
 
-The console's second reconcile can leave the inventory collector in a retry loop with the error "disk I/O error (522)", and the provider stays in `Staging` with an empty `READY` column. Delete the `forklift-controller` pod. The deployment starts a new one. Then read the provider again until it is `Ready`:
+The console's second reconcile can leave the inventory collector in a retry loop with the error "disk I/O error (522)". The provider then stays in `Staging` with an empty `READY` column.
+
+Delete the `forklift-controller` pod. The deployment starts a new one. Then read the provider again until it is `Ready`:
 
 ```sh
 oc delete pod -n openshift-mtv $(oc get pod -n openshift-mtv -o name | grep forklift-controller | cut -d/ -f2)
@@ -259,11 +266,12 @@ vcenter-vddk   vsphere   Ready    True    True        True        https://vcente
 
 The provider was `Ready` about two and a half minutes after the pod was deleted.
 
-<!-- ev: defect-staging -->
 
 ## Step 4: Migrate cold with VDDK
 
-Create the maps and a `cold` plan for `vddk-up-cold`, run the migration, time it and compare the checksum. MTV validates the VDDK image with the job `vddk-validator` in `mtv-vddk-demo`. If the plan does not become `Ready` and shows `VDDKInvalid`, read that job's init container log: `oc logs -n mtv-vddk-demo job/vddk-validator -c vddk-side-car`. Each map, plan and migration manifest in this page is a template: `envsubst` fills in the provider, the plan name, the type and the VM.
+Create the maps and a `cold` plan for `vddk-up-cold`, run the migration, time it and compare the checksum. MTV validates the VDDK image with the job `vddk-validator` in `mtv-vddk-demo`. If the plan does not become `Ready` and shows `VDDKInvalid`, read that job's init container log: `oc logs -n mtv-vddk-demo job/vddk-validator -c vddk-side-car`.
+
+Each map, plan and migration manifest used here is a template, in which `envsubst` fills in the provider, the plan name, the type and the VM.
 
 ```sh
 export PROVIDER=vcenter-vddk PLAN=vddk-up-cold TYPE=cold VM_NAME=vddk-up-cold
@@ -286,9 +294,6 @@ migration.forklift.konveyor.io/vddk-up-cold condition met
 
 Look at the output. The migration reports `Succeeded`. The line `duration.sh` prints is the VDDK baseline. The checksum from the migrated guest and the expected checksum are the same.
 
-<!-- ev: vddk-cold-time -->
-<!-- ev: vddk-upload-cold -->
-<!-- ev: checksums -->
 
 ## Step 5: Migrate cold without VDDK, with certificate checks on
 
@@ -328,7 +333,6 @@ virt-v2v: error: downloading https://vcenter.example.com/folder/novddk-cold/novd
 
 Look at the output. The provider is `Ready` and the migration is `Failed` with "Guest conversion failed". The log of the convert pod shows curl error 60, a certificate verification failure: the HTTPS disk download does not use the `cacert` in the provider secret.
 
-<!-- ev: novddk-curl60 -->
 
 ## Step 6: Migrate cold without VDDK, with certificate checks off
 
@@ -369,19 +373,28 @@ MacConflicts	True	VM  id:vm-4659 name:'novddk-cold'  has MAC address conflicts: 
 VDDKInitImageUnavailable	True	VDDK image is required for warm migration. Set it on the source provider or configure a global VDDK image.
 ```
 
-Look at the output. The migration reports `Succeeded` and the checksums are the same. Compare the duration with the VDDK duration from step 4: that difference is the cost of reading the disk over HTTPS instead of through VDDK. The warm plan shows six conditions: `NetMapPreservingIPsOnPodNetwork`, `VMAlreadyExists`, `VMMissingGuestIPs`, `VMMissingChangedBlockTracking`, `MacConflicts` and `VDDKInitImageUnavailable`. The other five report the pod network map, the VM that already exists, missing guest IPs, missing changed block tracking and a MAC address conflict. `VDDKInitImageUnavailable` is the one that matters here: plan validation reports that warm migration needs a VDDK image.
+Look at the output. The migration reports `Succeeded` and the checksums are the same. Compare the duration with the VDDK duration from step 4: that difference is the cost of reading the disk over HTTPS instead of through VDDK.
 
-<!-- ev: novddk-cold -->
-<!-- ev: novddk-cold-time -->
-<!-- ev: warm-needs-vddk -->
+The warm plan shows six conditions: `NetMapPreservingIPsOnPodNetwork`, `VMAlreadyExists`, `VMMissingGuestIPs`, `VMMissingChangedBlockTracking`, `MacConflicts` and `VDDKInitImageUnavailable`. The other five report these:
+
+- the pod network map
+- the VM that already exists
+- missing guest IPs
+- missing changed block tracking
+- a MAC address conflict
+
+`VDDKInitImageUnavailable` is the one that matters here: plan validation reports that warm migration needs a VDDK image.
+
 
 ## Unsupported: the copy appliance
 
-**The copy appliance is not in Red Hat's MTV 5.0 documentation, the upstream project builds it as a developer preview, and this section is not for production use.** It is an alternative to VDDK: MTV clones a helper VM in vCenter, attaches the source VM's disks to it, and migration pods read the disks from that VM over the network. The settings in this section come from the upstream Forklift source and from `oc explain` on the cluster, not from vendor documentation. The section runs last because enabling it restarts MTV pods. Use a throwaway clone only: the source disk is attached to a second VM while the appliance runs.
+**The copy appliance is not in Red Hat's MTV 5.0 documentation, the upstream project builds it as a developer preview, and this section is not for production use.** It is an alternative to VDDK: MTV clones a helper VM in vCenter, attaches the source VM's disks to it, and migration pods read the disks from that VM over the network. The settings used here come from the upstream Forklift source and from `oc explain` on the cluster, not from vendor documentation. The section runs last because enabling it restarts MTV pods. Use a throwaway clone only: the source disk is attached to a second VM while the appliance runs.
 
-### Appliance step 1: Check that the cluster reaches the appliance network
+### Appliance step 1: Check the appliance network route
 
-The appliance VM sits on a vCenter network that you choose, and migration pods connect to it on port 22 (setup), 8443 and 10809 upward (disk exports). Create a probe VM on that network and test those ports from a pod. `REFUSED` means the VM answered and nothing listens on the port, which proves the route works. `TIMEOUT` means the route or a firewall blocks it.
+The appliance VM sits on a vCenter network that you choose, and migration pods connect to it on port 22 (setup), 8443 and 10809 upward (disk exports). Create a probe VM on that network and test those ports from a pod.
+
+`REFUSED` means the VM answered and nothing listens on the port, which proves the route works. `TIMEOUT` means the route or a firewall blocks it.
 
 ```sh
 scripts/create-vm.sh appl-probe on
@@ -403,7 +416,7 @@ REFUSED 172.16.100.60:10810
 
 Look at the output. Port 22 is `OPEN`, and ports 8443, 10809 and 10810 are `REFUSED`. A `TIMEOUT` on any of them ends this section: the cluster cannot reach the appliance network, and you continue at "Appliance step 5" to clean up.
 
-### Appliance step 2: Remove the VDDK-free provider and turn the feature on
+### Appliance step 2: Remove VDDK-free provider, enable feature
 
 While the feature is on, MTV uses the copy appliance for every vSphere plan whose provider has no VDDK image, so delete the VDDK-free provider first. Then record the current value, set `feature_copy_appliance` to `"true"` on the `ForkliftController` and wait for the restarted pods. The operator restarts the controller and inventory pods and creates the image stream `copy-appliance-nbd`.
 
@@ -429,7 +442,7 @@ copy-appliance-nbd   image-registry.openshift-image-registry.svc:5000/openshift-
 
 Look at the output. The first line is `false`, the value to restore later. Every deployment is `Available`, and the image stream `copy-appliance-nbd` exists.
 
-### Appliance step 3: Create the provider and the appliance template
+### Appliance step 3: Create provider and appliance template
 
 The appliance needs a resource pool, a datastore, a folder and a network in vCenter. Create the provider with those settings, then the `CopyApplianceTemplate`. A pod on the cluster builds an OVF from the base image and imports it into vCenter as the template `appl-template`. The template's name must be the provider name followed by `-copy-appliance-template`, and so must `spec.templateName`: the controller looks for a VM named after the `CopyApplianceTemplate` resource.
 
@@ -473,9 +486,8 @@ Name:           vcenter-appliance-copy-appliance-template
 
 Look at the output. The template's phase is `Succeeded` after about 3.5 minutes, and `govc vm.info` lists the template `vcenter-appliance-copy-appliance-template` in the folder `mtv-vddk-tutorial`. If the status reports an error, read it: it names the step that failed, such as the image pull or the OVF import. The template's name must match its resource name because the controller ignores `spec.templateName`, a product defect.
 
-<!-- ev: defect-templatename -->
 
-### Appliance step 4: Migrate a throwaway clone through the appliance
+### Appliance step 4: Migrate a throwaway clone
 
 Create the maps and a `cold` plan for `appl-cold` on the appliance provider and run the migration. The provider has no VDDK image, so MTV uses the appliance. While it runs, list the VMs in the folder to see the appliance.
 
@@ -506,12 +518,10 @@ migration.forklift.konveyor.io/appl-cold condition met
 
 Look at the output. The folder listing shows an appliance VM named `forklift-copy-vm-` followed by a number and a suffix, besides the source VMs and the template. The migration removes its own appliance VM when it ends. The migration reports `Succeeded` and the checksums are the same.
 
-<!-- ev: copy-appliance-cold -->
-<!-- ev: copy-appliance-time -->
 
 ### Appliance step 5: Clean up the copy appliance
 
-Delete the plan, maps, provider and template, then the probe VM. The migration removes its own appliance VM, and the teardown script is a safety check: it detaches the source disks from any leftover appliance VM before destroying it, because destroying a VM deletes the disks attached to it. Turn the feature back off with the value you recorded, delete the image stream the feature created, and check that every pod is running again.
+Delete the plan, maps, provider and template, then the probe VM. The migration removes its own appliance VM, and the teardown script is a safety check. The script detaches the source disks from any leftover appliance VM before destroying it, because destroying a VM deletes the disks attached to it. Turn the feature back off with the value you recorded, delete the image stream the feature created, and check that every pod is running again.
 
 ```sh
 oc delete migration/appl-cold plan/appl-cold networkmap/vcenter-appliance-net storagemap/vcenter-appliance-storage copyappliancetemplate/vcenter-appliance-copy-appliance-template provider/vcenter-appliance secret/vcenter-appliance -n openshift-mtv --ignore-not-found
@@ -538,7 +548,9 @@ forklift-controller-7d97c9df5d-wv25m                    2/2     Running     0   
 /IBMCloud/vm/mtv-vddk-tutorial/vddk-up-cold
 ```
 
-Look at the output. The `copyappliance` list is empty. Every pod in `openshift-mtv` is `Running` or `Completed`, and the folder holds only `vddk-up-cold`, `novddk-cold` and `appl-cold`. If a command names a VM that does not exist, run the next one: each `govc vm.destroy` takes one name. The three VMs keep their own disks, because the teardown detached before it destroyed.
+Look at the output. The `copyappliance` list is empty. Every pod in `openshift-mtv` is `Running` or `Completed`, and the folder holds only `vddk-up-cold`, `novddk-cold` and `appl-cold`.
+
+If a command names a VM that does not exist, run the next one: each `govc vm.destroy` takes one name. The three VMs keep their own disks, because the teardown detached before it destroyed.
 
 ## Clean-up
 
@@ -589,9 +601,10 @@ provider.forklift.konveyor.io/host   openshift   Ready    True    True        Tr
 0
 ```
 
-Look at the output. The `diff` ends with the build counter and the image stream generation higher than the start state, and the counter cannot be reset. The operator re-creates its own `latest` spec tag about a minute after `oc tag -d`, which raises the generation again and the counter by no more than one more build. This is expected: the run behind this page showed the build counter at 4 (start 3) and the generation at 8 (start 6) a minute after the clean-up. The `diff` in the output ran before the operator restored the tag, so it also lists the empty `is-spec-tags` line. Everything else matches the state from step 1. Only the provider `host` remains in `openshift-mtv`, and every count is `0`.
+Look at the output. The `diff` ends with the build counter and the image stream generation higher than the start state, and the counter cannot be reset. The operator re-creates its own `latest` spec tag about a minute after `oc tag -d`, which raises the generation again and the counter by no more than one more build.
 
-<!-- ev: objects-restored -->
+This is expected: the run behind this page showed the build counter at 4 (start 3) and the generation at 8 (start 6) a minute after the clean-up. The `diff` in the output ran before the operator restored the tag, so it also lists the empty `is-spec-tags` line. Everything else matches the state from step 1. Only the provider `host` remains in `openshift-mtv`, and every count is `0`.
+
 
 ## Measured times
 
@@ -605,7 +618,6 @@ Table 1. Duration of one cold migration of a 5 GiB disk on a single-node cluster
 
 All three migrations produced the checksum written before the move. A second run of the same steps gave 155, 1535 and 302 seconds, a spread of 13, 12 and 9 seconds between the two runs.
 
-<!-- ev: timings -->
 
 ## Next steps
 

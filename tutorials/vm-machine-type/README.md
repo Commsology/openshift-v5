@@ -1,10 +1,9 @@
 # Move OpenShift Virtualization VMs to machine type 9.8.0
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
 Find VMs on deprecated machine types in OpenShift Virtualization 5.0, move one by hand and one with Red Hat's bulk Job, time the restart and roll back.
 
-Time: 1 hour
+**Time:** 1 hour
 
 By the end of this tutorial you will have:
 
@@ -19,7 +18,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/vm-machine-type.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The VM `mt-one` is moved by hand in steps 4 and 5, and rolled back in step 6.
 2. The VM `mt-two` is moved by the bulk Job in step 7. Both VMs start on `pc-q35-rhel8.6.0` (step 2).
@@ -47,7 +46,6 @@ You need:
 
 The tutorial creates two throwaway VMs in the namespace `mt-demo`. It changes no existing VM and no cluster setting. Step 7 adds a project and a `cluster-admin` role binding for the bulk Job, and the clean-up step removes both.
 
-<!-- ev: deprecation-notice -->
 Red Hat's text says that a machine type change needs a restart and does not name the release that removes the old types. Plan the restart as downtime for each VM.
 
 Set the two variables, then run every command from `tutorials/vm-machine-type`. Replace the two values in angle brackets with your own paths.
@@ -87,12 +85,15 @@ machine-type.node.kubevirt.io/pc-q35-rhel9.6.0
 machine-type.node.kubevirt.io/pc-q35-rhel9.8.0
 ```
 
-Look at the `TYPE` column. Any value that starts with `pc-q35-rhel7` or `pc-q35-rhel8` is deprecated. The second command prints the default for new VMs, and the third lists the types the node supports. A VM with an empty `TYPE` was created without one and runs on the default. No VM status condition or event flags a deprecated type, so this `TYPE` column is the only check.
-<!-- ev: no-status-flag -->
+Look at the `TYPE` column. Any value that starts with `pc-q35-rhel7` or `pc-q35-rhel8` is deprecated. The second command prints the default for new VMs, and the third lists the types the node supports.
+
+A VM with an empty `TYPE` was created without one and runs on the default. No VM status condition or event flags a deprecated type, so this `TYPE` column is the only check.
 
 ## Step 2: Create two throwaway VMs on an old type
 
-Create an SSH key in `$MT_DIR` and apply the manifest. It creates the namespace `mt-demo` and two CentOS Stream 9 VMs. `mt-one` is moved by hand in steps 4 to 6. `mt-two` is moved by the bulk Job in step 7. Both set `machine.type` to `pc-q35-rhel8.6.0`, so the tutorial does not depend on any existing VM. Each VM also carries a `mt-demo-group` label on the VM object itself: `manual` on `mt-one` and `bulk` on `mt-two`. Step 7 selects on it.
+Create an SSH key in `$MT_DIR` and apply the manifest. It creates the namespace `mt-demo` and two CentOS Stream 9 VMs.
+
+`mt-one` is moved by hand in steps 4 to 6. `mt-two` is moved by the bulk Job in step 7. Both set `machine.type` to `pc-q35-rhel8.6.0`, so the tutorial does not depend on any existing VM. Each VM also carries a `mt-demo-group` label on the VM object itself: `manual` on `mt-one` and `bulk` on `mt-two`. Step 7 selects on it.
 
 ```sh
 ssh-keygen -t ed25519 -N '' -f "$MT_DIR/mt-demo"
@@ -121,7 +122,15 @@ Look at the output. The VM spec and the running VMI both show `pc-q35-rhel8.6.0`
 
 ## Step 3: Record the guest before the move
 
-Write a file into the guest and record its checksum. The helper script prints the guest's boot time, BIOS version, PCI device count, a checksum of the PCI vendor and device list, the network interface names and the first 16 characters of the data checksum. The PCI and BIOS lines show the virtual hardware the guest sees. The `sync` command puts the file on disk before the restart.
+Write a file into the guest and record its checksum. The helper script prints these values:
+
+- the guest's boot time and BIOS version
+- the PCI device count
+- a checksum of the PCI vendor and device list
+- the network interface names
+- the first 16 characters of the data checksum
+
+The PCI and BIOS lines show the virtual hardware the guest sees. The `sync` command puts the file on disk before the restart.
 
 ```sh
 for i in $(seq 1 12); do virtctl ssh -n mt-demo -i "$MT_DIR/mt-demo" -l cloud-user -t "-o IdentitiesOnly=yes" -t "-o StrictHostKeyChecking=no" -t "-o UserKnownHostsFile=/dev/null" -c true vm/mt-one >/dev/null 2>&1 && break; sleep 10; done
@@ -165,7 +174,6 @@ pc-q35-rhel8.6.0
 ```
 
 Look at the conditions. A `RestartRequired` condition with the status `True` tells you the VM spec differs from the running VMI. `RestartRequired` appears at once and stays until the VM restarts. The VMI line still shows `pc-q35-rhel8.6.0`.
-<!-- ev: restart-required -->
 
 ## Step 5: Restart the VM and check the guest
 
@@ -197,13 +205,15 @@ AgentConnected=True
 ```
 
 Look at the output. The VMI shows `pc-q35-rhel9.8.0` and has a new UID. The `boot` line is later than in step 3, the `data` checksum is identical, and `RestartRequired` is gone. The downtime was 25 seconds.
-<!-- ev: downtime -->
-<!-- ev: restart-required-clears -->
 
-The guest saw no change in its virtual hardware: the same PCI device count (21), the same PCI vendor and device list, the same BIOS version (`1.16.3-5.el9`) and the same interface name (`eth0`) on `pc-q35-rhel8.6.0` and on `pc-q35-rhel9.8.0`.
-<!-- ev: guest-unchanged -->
+The guest saw no change in its virtual hardware. These were the same on `pc-q35-rhel8.6.0` and on `pc-q35-rhel9.8.0`:
 
-The timing script stops at the first SSH answer. The `Ready` condition stays `False` for about one minute longer, because the readiness probe in the manifest waits 30 seconds before its first check and then needs the guest agent to answer. Anything that waits for `Ready` waits longer than the downtime the script prints.
+- the PCI device count (21)
+- the PCI vendor and device list
+- the BIOS version (`1.16.3-5.el9`)
+- the interface name (`eth0`)
+
+The timing script stops at the first SSH answer. The `Ready` condition stays `False` for about one minute longer. The reason is that the readiness probe in the manifest waits 30 seconds before its first check and then needs the guest agent to answer. Anything that waits for `Ready` waits longer than the downtime the script prints.
 
 The interface name is `eth0` in both runs because the CentOS Stream 9 image boots with `net.ifnames=0`. A guest that uses predictable interface names, such as `enp1s0`, can get a different name when the PCI layout changes. A guest that configures a network interface by name stops working if the name changed. Check the `nics` line for any other guest image.
 
@@ -231,12 +241,12 @@ data: 16b153b53cf11b66
 ```
 
 Look at the output. The VMI shows `pc-q35-rhel8.6.0` again, and the `data` checksum is still identical. The downtime was 26 seconds.
-<!-- ev: rollback -->
 
 ## Step 7: Move several VMs with Red Hat's bulk Job
 
-The `kubevirt-api-lifecycle-automation` Job finds VMs whose machine type matches a glob and updates them. Create the project, the service account and its `cluster-admin` binding, as Red Hat's procedure does. Read the image from the OpenShift Virtualization CSV. Then run the Job against the namespace `mt-demo` and the label `mt-demo-group=bulk`. `LABEL_SELECTOR` matches the labels on the VirtualMachine object itself, not the labels in its template, so the Job targets `mt-two` and not `mt-one`.
-<!-- ev: label-selector -->
+The `kubevirt-api-lifecycle-automation` Job finds VMs whose machine type matches a glob and updates them. Create the project, the service account and its `cluster-admin` binding, as Red Hat's procedure does. Read the image from the OpenShift Virtualization CSV. Then run the Job against the namespace `mt-demo` and the label `mt-demo-group=bulk`.
+
+`LABEL_SELECTOR` matches the labels on the VirtualMachine object itself, not the labels in its template, so the Job targets `mt-two` and not `mt-one`.
 
 ```sh
 oc adm new-project kubevirt-api-lifecycle-automation
@@ -272,9 +282,13 @@ mt-one   pc-q35-rhel8.6.0
 mt-two   pc-q35-rhel9.8.0
 ```
 
-Look at the output. The Job log names the VMs it changed. The line `Restarting VM to apply new machine type` for `mt-two` is the reliable sign that the Job acted. A log with only `Starting machine-type-updater` and `Shutting down machine-type-updater` and no VM lines means the selector matched no VM. The Job writes the cluster default type, `pc-q35-rhel9.8.0`. It patches the VM first and then restarts it, so `RestartRequired` shows briefly.
-<!-- ev: job-default-restart -->
-Waiting for the `Ready` condition alone is not reliable, because the VM can still report `Ready` before the restart begins. `mt-two` shows `pc-q35-rhel9.8.0` in both the VM spec and the VMI, because the manifest sets `RESTART_REQUIRED` to `true`. `mt-one` is still on `pc-q35-rhel8.6.0`, because its label does not match.
+Look at the output. The Job log names the VMs it changed. The line `Restarting VM to apply new machine type` for `mt-two` is the reliable sign that the Job acted.
+
+A log with only `Starting machine-type-updater` and `Shutting down machine-type-updater` and no VM lines means the selector matched no VM. The Job writes the cluster default type, `pc-q35-rhel9.8.0`. It patches the VM first and then restarts it, so `RestartRequired` shows briefly.
+
+Waiting for the `Ready` condition alone is not reliable, because the VM can still report `Ready` before the restart begins.
+
+`mt-two` shows `pc-q35-rhel9.8.0` in both the VM spec and the VMI, because the manifest sets `RESTART_REQUIRED` to `true`. `mt-one` is still on `pc-q35-rhel8.6.0`, because its label does not match.
 
 ## Clean-up
 

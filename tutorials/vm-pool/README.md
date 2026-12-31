@@ -1,10 +1,9 @@
 # Run a pool of identical VMs in OpenShift Virtualization
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Create a pool of two VMs on OpenShift Virtualization 5.0, balance requests across them, scale to three and back, and watch the pool replace a deleted VM.
 
-Time: 40 minutes
+**Time:** 40 minutes
 
 By the end of this tutorial you will have:
 
@@ -40,11 +39,10 @@ You need:
 
 Red Hat's OpenShift Virtualization 5.0 documentation and release notes do not mention `VirtualMachinePool`. The resource comes from upstream KubeVirt and is installed with the add-on. Red Hat states no support level for it in 5.0, so use it as an unsupported feature.
 
-<!-- ev: support-status -->
 
 The tutorial changes no cluster setting, and the clean-up step removes only what the steps create.
 
-Run the commands from `tutorials/vm-pool`. Download the files for this tutorial from this page: [openshift-v5-vm-pool.tar.gz](../../openshift-v5-vm-pool.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/vm-pool`. The files are also in [openshift-v5-vm-pool.tar.gz](../../openshift-v5-vm-pool.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Check that the pool resource is available
 
@@ -61,7 +59,6 @@ v1alpha1 v1beta1
 
 Look at the output. The first command prints `v1alpha1 v1beta1`. The second prints nothing, because no feature gate is set. This tutorial uses `v1beta1`.
 
-<!-- ev: no-gate -->
 
 ## Step 2: Create the pool
 
@@ -114,7 +111,7 @@ datavolume.cdi.kubevirt.io/root-0   Succeeded   100.0%                2m20s
 datavolume.cdi.kubevirt.io/root-1   Succeeded   100.0%                2m20s
 ```
 
-Look at the output. The pool shows two ready replicas. There are two VMs, `web-0` and `web-1`, and two DataVolumes, `root-0` and `root-1`: the pool added each VM's index to the template name `root`, so each VM has its own disk.
+Look at the output. The pool shows two ready replicas. There are two VMs, `web-0` and `web-1`, and two DataVolumes, `root-0` and `root-1`: the pool added each VM's index to the template name `root`. So each VM has its own disk.
 
 ## Step 4: Put a Service in front of the pool
 
@@ -138,7 +135,9 @@ warning: couldn't attach to pod/curl, falling back to streaming logs: unable to 
 pod "curl" deleted from vm-pool-demo namespace
 ```
 
-Look at the output. The endpoints list has two addresses, one for each VM. The count lists `web-0` and `web-1`, each with part of the 12 requests. The Service spreads connections across the ready VMs, and the split is not exactly even. The warnings about deprecated Endpoints, PodSecurity and attaching to the pod are harmless: the requests still run and their counts still print.
+Look at the output. The endpoints list has two addresses, one for each VM. The count lists `web-0` and `web-1`, each with part of the 12 requests.
+
+The Service spreads connections across the ready VMs, and the split is not exactly even. The warnings about deprecated Endpoints, PodSecurity and attaching to the pod are harmless: the requests still run and their counts still print.
 
 ## Step 5: Scale the pool to three VMs
 

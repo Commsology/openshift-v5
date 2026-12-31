@@ -1,10 +1,9 @@
 # Install the IBM Cloud File Storage CSI driver on OpenShift
 
-<!-- evidence: none -->
 
 Install the IBM Cloud File Storage for VPC CSI driver on a self-managed OpenShift 5.0 cluster on a bare metal server, and create a file share from a PVC.
 
-Time: 1 hour
+**Time:** 1 hour
 
 This is part 1 of 2. Part 2, [Migrate a VM disk to IBM Cloud file storage](README.md), moves a VM disk onto the storage class that this page creates.
 
@@ -61,20 +60,27 @@ The steps use these placeholders. Replace each one once and keep the value.
 - `<SERVICE_ID>` is the name of the service ID. It is set as `SID` at the top of `csi/create-service-id.sh`.
 - `<KEY_FILE>` is the path of the API key file. The script prints it on its `key saved to` line.
 
-IBM does not support this driver on a self-managed cluster, and publishes no image for it. The managed add-on is only for IBM Kubernetes Service and Red Hat OpenShift on IBM Cloud, and the driver's repository asks for the image to be built by hand and for problems to be reported as GitHub issues. This page builds version 2.0.43 from the repository. The node and the share must be in the same zone, which a zonal dp2 share requires.
+IBM does not support this driver on a self-managed cluster, and publishes no image for it. The managed add-on is only for IBM Kubernetes Service and Red Hat OpenShift on IBM Cloud. The driver's repository asks for the image to be built by hand and for problems to be reported as GitHub issues.
 
-<!-- ev: self-managed-readme -->
-<!-- ev: no-image -->
+This page builds version 2.0.43 from the repository. The node and the share must be in the same zone, which a zonal dp2 share requires.
 
-Run the commands from `tutorials/storage-class-migration`. Download the files for this tutorial from this page: [openshift-v5-storage-class-migration.tar.gz](../../../openshift-v5-storage-class-migration.tar.gz). Unpack it and run the commands from the folder it makes.
+
+Run the commands from `tutorials/storage-class-migration`. The files are also in [openshift-v5-storage-class-migration.tar.gz](../../../openshift-v5-storage-class-migration.tar.gz): unpack it and run from its folder.
 
 The test in step 8 creates one 10 GiB dp2 share at 100 IOPS. At list price a share of this size costs about USD 0.44 for 24 hours, and the tutorial removes it within the hour.
 
-<!-- ev: price -->
 
 ## Step 1: Collect the IDs the driver needs
 
-The driver needs the node's instance ID, the VPC ID, the ID of the subnet for mount targets, the ID of the security group of the node, and the resource group and account IDs. Read them into shell variables. Here the security group allows all traffic from its own members, which includes TCP port 2049 for NFS, and the node's network interface is in it.
+The driver needs these values:
+
+- the node's instance ID
+- the VPC ID
+- the ID of the subnet for mount targets
+- the ID of the security group of the node
+- the resource group and account IDs
+
+Read them into shell variables. Here the security group allows all traffic from its own members, which includes TCP port 2049 for NFS, and the node's network interface is in it.
 
 ```sh
 export NODE=<NODE_NAME>
@@ -100,11 +106,20 @@ topolvm.io   false            true             true              <unset>        
 
 Look at the output. The five IDs print their first 12 characters and none is empty. The only CSI driver listed is `topolvm.io`: the cluster has no file driver yet.
 
-<!-- ev: cluster-no-file-driver -->
 
 ## Step 2: Create the service ID, its access and a key
 
-Create a service ID with the narrowest access the driver needs. It gets the Editor role on VPC Infrastructure Services in your resource group, where the shares and their mount target interfaces are created. In the shared `Default` group it gets Editor only on the one subnet the mount targets use and on the node's security group, Operator on the VPC and Viewer on the bare metal server. It also gets Viewer on both resource groups. The script saves the API key to a file only you can read and never prints it. Read the script before you run it. Change `SID`, the resource group `openshift-v5-rg` (two places), the server name filter `sno-v5` and the key file name to your own.
+Create a service ID with the narrowest access the driver needs. It gets the Editor role on VPC Infrastructure Services in your resource group, where the shares and their mount target interfaces are created.
+
+In the shared `Default` group it gets these roles:
+
+- Editor, only on the one subnet the mount targets use and on the node's security group
+- Operator on the VPC
+- Viewer on the bare metal server
+
+It also gets Viewer on both resource groups.
+
+The script saves the API key to a file only you can read and never prints it. Read the script before you run it. Change `SID`, the resource group `openshift-v5-rg` (two places), the server name filter `sno-v5` and the key file name to your own.
 
 ```sh
 bash csi/create-service-id.sh
@@ -148,11 +163,12 @@ node/sno-v5-host1.sno-v5.ibmcloud.private labeled
 
 Look at the count. It is `7`.
 
-<!-- ev: node-labels -->
 
 ## Step 4: Build the driver image
 
-Turn on the image registry, which is off on the cluster, and build the driver from source version 2.0.43. The registry keeps its data in a temporary volume, which is enough for one image. The build compiles the driver in a Go 1.26.10 image and copies it onto Ubuntu 24.04 with the NFS client packages. Turning on the registry makes the cluster roll out new API server revisions; on a single-node cluster the API was unavailable for about 8 minutes. The `oc adm wait-for-stable-cluster` line waits for that to finish; if a command still fails with `ServiceUnavailable`, run it again.
+Turn on the image registry, which is off on the cluster, and build the driver from source version 2.0.43. The registry keeps its data in a temporary volume, which is enough for one image. The build compiles the driver in a Go 1.26.10 image and copies it onto Ubuntu 24.04 with the NFS client packages.
+
+Turning on the registry makes the cluster roll out new API server revisions; on a single-node cluster the API was unavailable for about 8 minutes. The `oc adm wait-for-stable-cluster` line waits for that to finish; if a command still fails with `ServiceUnavailable`, run it again.
 
 ```sh
 oc patch configs.imageregistry.operator.openshift.io cluster --type merge -p '{"spec":{"managementState":"Managed","replicas":1,"storage":{"emptyDir":{}}}}'
@@ -250,7 +266,6 @@ vpc.file.csi.ibm.io   false            true             false             <unset
 
 The driver's own manifests at version 2.0.43 do not let the controller take its leader-election lease, so without `02b-lease-rbac.yaml` a PVC stays `Pending`. Look at the output. Both rollouts finish, and the CSI driver `vpc.file.csi.ibm.io` is listed.
 
-<!-- ev: kustomize-separator -->
 
 ## Step 7: Create the storage class
 
@@ -341,7 +356,6 @@ ibmcloud is shares --resource-group-name <RESOURCE_GROUP>
 ibmcloud iam service-ids | grep -c <SERVICE_ID>
 ```
 
-<!-- output: pending -->
 
 Check that the share list is empty and that the count is `0`.
 

@@ -1,10 +1,9 @@
 # Migrate a VMware VM to OpenShift Virtualization with MTV 5.0
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Migrate two VMware vSphere VMs to single-node OpenShift 5.0 with MTV 5.0, one cold and one warm, and prove with a checksum that the data is unchanged.
 
-Time: 2 hours
+**Time:** 2 hours
 
 By the end of this tutorial you will have:
 
@@ -20,7 +19,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/mtv-vsphere.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels were already there.
+Bold: created on this page. Grey: already there.
 
 1. The two source VMs `mtv-cold` and `mtv-warm` in vCenter (step 2).
 2. The VDDK image `vddk-build:9.0.0`, built in the namespace `mtv-demo` (step 4).
@@ -65,15 +64,17 @@ export VDDK_TARBALL=~/Downloads/VMware-vix-disklib-9.0.0.x86_64.tar.gz
 export WORK="$(mktemp -d)"
 ```
 
-`GOVC_URL` is the host name of your vCenter and `ESXI_HOSTS` lists the host names of its ESXi hosts. `VDDK_TARBALL` is the path of the tarball you downloaded. `WORK` is a temporary folder for the SSH key and the cloud-init images; the clean-up step removes it.
+`GOVC_URL` is the host name of your vCenter and `ESXI_HOSTS` lists the host names of its ESXi hosts.
+
+`VDDK_TARBALL` is the path of the tarball you downloaded. `WORK` is a temporary folder for the SSH key and the cloud-init images. The clean-up step removes it.
 
 The commands and manifests use the datacenter `IBMCloud`, the template `/IBMCloud/vm/perf-test/fedora-cloud-template`, the datastore `workload_share_v0gzt` and the network `perf-test-segment`. Replace each with yours.
 
-Run the commands from `tutorials/mtv-vsphere`. Download the files for this tutorial from this page: [openshift-v5-mtv-vsphere.tar.gz](../../openshift-v5-mtv-vsphere.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/mtv-vsphere`. The files are also in [openshift-v5-mtv-vsphere.tar.gz](../../openshift-v5-mtv-vsphere.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Check that the cluster reaches vCenter and ESXi
 
-Run a pod that resolves the vCenter and ESXi names with the cluster's own DNS and opens the ports MTV uses: 443 on vCenter, and 443 and 902 on each of the three ESXi hosts. Port 902 carries the VDDK disk reads, and a VM can run on any host, so the pod checks all three.
+Run a pod that resolves the vCenter and ESXi names with the cluster's own DNS. The pod opens the ports MTV uses: 443 on vCenter, and 443 and 902 on each of the three ESXi hosts. Port 902 carries the VDDK disk reads, and a VM can run on any host, so the pod checks all three.
 
 ```sh
 envsubst '$VCENTER_HOST $ESXI_HOSTS' < manifests/01-netcheck.yaml | oc apply -f -
@@ -98,7 +99,6 @@ namespace "mtv-netcheck" deleted
 
 Look at the output. Every line starts with `OPEN`: seven lines in total, one for vCenter and two for each ESXi host. A `FAILED` line on a name means the cluster's DNS does not answer the VMware zone. A `FAILED` line on a port means the route or a firewall blocks it.
 
-<!-- ev: network-reach -->
 
 ## Step 2: Create the two source VMs in vCenter
 
@@ -155,7 +155,9 @@ Name:           mtv-warm
   Host:         esx001.example.com
 ```
 
-Look at the output. The first line is the SHA-256 checksum to match later. Both VMs are `poweredOn`. The guests need a few minutes to finish first boot. The `2>/dev/null` hides the key-derivation warning that the macOS `openssl` prints, and the checksum does not change.
+Look at the output. The first line is the SHA-256 checksum to match later. Both VMs are `poweredOn`.
+
+The guests need a few minutes to finish first boot. The `2>/dev/null` hides the key-derivation warning that the macOS `openssl` prints, and the checksum does not change.
 
 ## Step 3: Prepare the cold source
 
@@ -182,7 +184,9 @@ Look at the output. `mtv-cold` is `poweredOff`.
 
 ## Step 4: Build the VDDK image
 
-Warm migration needs the VDDK image. Create the target namespace `mtv-demo`, unpack the tarball next to the Dockerfile and build the image in that namespace, so the pods that MTV starts there pull it without extra permissions. The names `vddk-build` avoid the `vddk` build config and image stream that MTV owns in `openshift-mtv`. The tarball stays on your workstation and the repository ignores it.
+Warm migration needs the VDDK image. Create the target namespace `mtv-demo`, unpack the tarball next to the Dockerfile and build the image in that namespace. The pods that MTV starts there then pull it without extra permissions.
+
+The names `vddk-build` avoid the `vddk` build config and image stream that MTV owns in `openshift-mtv`. The tarball stays on your workstation and the repository ignores it.
 
 ```sh
 oc apply -f manifests/00-namespace.yaml
@@ -284,11 +288,12 @@ virtualmachineinstance.kubevirt.io/mtv-cold condition met
 
 Look at the output. Both checksums are the same.
 
-<!-- ev: cold-run -->
 
 ## Step 8: Run a warm migration
 
-Create a plan with `spec.type: warm` and start the migration. The plan sets `runPreflightInspection: false`: preflight inspection cannot read the btrfs root file system of Fedora cloud images, so the page turns it off, and the guest is still converted. MTV takes a snapshot of the running `mtv-warm` and copies its disk while the guest keeps running. When the first copy pass runs, set a cutover time a minute from now. MTV then powers the source off, copies the last changed blocks and starts the VM on the cluster.
+Create a plan with `spec.type: warm` and start the migration. The plan sets `runPreflightInspection: false`: preflight inspection cannot read the btrfs root file system of Fedora cloud images. The page therefore turns it off, and the guest is still converted. MTV takes a snapshot of the running `mtv-warm` and copies its disk while the guest keeps running.
+
+When the first copy pass runs, set a cutover time a minute from now. MTV then powers the source off, copies the last changed blocks and starts the VM on the cluster.
 
 ```sh
 oc apply -f manifests/04-plan-warm.yaml
@@ -320,7 +325,6 @@ virtualmachineinstance.kubevirt.io/mtv-warm condition met
 
 Look at the output. The migration reports `Succeeded`, `mtv-warm` runs on the cluster, and its checksum equals the one from step 2.
 
-<!-- ev: warm-run -->
 
 ## Plan types and features this source cannot run
 
@@ -330,12 +334,17 @@ MTV 5.0 lists four values for `spec.type`: `cold`, `warm`, `live` and `conversio
 - **Copy offload (XCOPY)** hands the disk copy to a storage array. It needs a vSphere datastore on a supported SAN array and a target storage class from the same array. The datastores of this VMware environment are NFS and local VMFS, and the cluster uses LVM Storage, so no offload plan can be created.
 - **`conversion`** converts a guest whose disk is already on the cluster and copies no data. This page does not run it.
 
-<!-- ev: live-openshift-only -->
-<!-- ev: xcopy-needs-san -->
 
 ## Clean-up
 
-Delete the plans, maps and provider in `openshift-mtv`, the conversion records MTV leaves there, the target namespace (which holds the VDDK image build), and the folder with both VMs and their disk images in vCenter. Then check that nothing is left. The commands name only objects this page created: the `vddk` build config and image stream that MTV owns stay as they are.
+Delete these:
+
+- the plans, maps and provider in `openshift-mtv`
+- the conversion records MTV leaves there
+- the target namespace (which holds the VDDK image build)
+- the folder with both VMs and their disk images in vCenter
+
+Then check that nothing is left. The commands name only objects this page created: the `vddk` build config and image stream that MTV owns stay as they are.
 
 ```sh
 oc delete -f manifests/05-migration-cold.yaml -f manifests/05-migration-warm.yaml --ignore-not-found

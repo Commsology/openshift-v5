@@ -1,10 +1,9 @@
 # Check five small OpenShift 5.0 platform changes
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
-Check five small OpenShift 5.0 changes on a cluster: scratch space, detached disks, the Operator Update Planner, the etcd size limit and boot loader updates.
+Check five small OpenShift 5.0 changes on a cluster (scratch space, detached disks, the Operator Update Planner, the etcd size limit and boot loader updates).
 
-Time: 60 minutes
+**Time:** 60 minutes
 
 By the end of this tutorial you will have:
 
@@ -19,7 +18,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/small-5-0-changes.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed on this page; grey labels are already there.
+Bold: created or changed here. Grey: already there.
 
 1. The scratch space checks: two imports, the second with the `HyperConverged` override `scratchSpaceStorageClass` set to `lvms-vg1` and then removed.
 2. The detached disk check: a stopped VM `owner-vm` that owns the DataVolume `keep-disk`.
@@ -46,7 +45,7 @@ You need:
 
 The page changes one cluster-wide setting: Step 3 sets `spec.storage.scratchSpaceStorageClass` on the `HyperConverged` resource, and Step 3 also removes it. Everything else the page creates is in the namespace `small-demo`. The page makes no change to etcd and no change to a node, and it does not restart anything.
 
-Run the commands from `tutorials/small-5-0-changes`. Download the files for this tutorial from this page: [openshift-v5-small-5-0-changes.tar.gz](../../openshift-v5-small-5-0-changes.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/small-5-0-changes`. The files are also in [openshift-v5-small-5-0-changes.tar.gz](../../openshift-v5-small-5-0-changes.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Create the namespace and check the versions
 
@@ -73,7 +72,9 @@ The last line is the value of `scratchSpaceStorageClass`. It is empty before Ste
 
 In OpenShift Virtualization 5.0, CDI creates the scratch space PVC from the storage class of the target volume. It no longer falls back to the cluster default class. The setting needs no feature gate. [Red Hat: OpenShift Virtualization 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/virtualization/release-notes#virt-5-0-new_virt-5-0-release-notes)
 
-Import the Fedora container disk into a DataVolume on `ibmc-vpc-file-vm`, which is not the default class. A registry import with `pullMethod: pod` needs scratch space. CDI names the scratch PVC `prime-<uid>-scratch`. The script finds it by the suffix `-scratch`, polls once a second for up to 10 minutes, prints its storage class, access mode and size, and waits for the import to finish.
+Import the Fedora container disk into a DataVolume on `ibmc-vpc-file-vm`, which is not the default class. A registry import with `pullMethod: pod` needs scratch space. CDI names the scratch PVC `prime-<uid>-scratch`.
+
+The script finds it by the suffix `-scratch` and polls once a second for up to 10 minutes. It prints the claim's storage class, access mode and size, and waits for the import to finish.
 
 ```sh
 oc apply -f manifests/02-import-default.yaml
@@ -85,8 +86,7 @@ scratch persistentvolumeclaim/prime-cd989f4b-28d9-4c2d-a64c-95d2cc4fecfa-scratch
 datavolume.cdi.kubevirt.io/scratch-default condition met
 ```
 
-<!-- ev: scratch-target-class -->
-The first line names the scratch PVC and shows `ibmc-vpc-file-vm`, the class of the target volume, and not `lvms-vg1`, the default class. The scratch PVC was `ReadWriteOnce` (RWO) and 11382292480 bytes (10855Mi). The last line is the `oc wait` message that the DataVolume `scratch-default` met its condition. <!-- ev: file-class-rounding -->
+The first line names the scratch PVC and shows `ibmc-vpc-file-vm`, the class of the target volume, and not `lvms-vg1`, the default class. The scratch PVC was `ReadWriteOnce` (RWO) and 11382292480 bytes (10855Mi). The last line is the `oc wait` message that the DataVolume `scratch-default` met its condition. 
 The file storage class rounds sizes up: the target PVC `scratch-default` is 11Gi for the 10Gi import. Check that CDI deleted the scratch PVC after the import. The first `oc get pvc` right after the wait can also list a `prime-<uid>` PVC on the same volume, with extra columns. CDI deletes it within about a minute, so run the command again if it appears:
 
 ```sh
@@ -118,8 +118,7 @@ scratch persistentvolumeclaim/prime-c5bb8742-5784-4676-b5f2-cecb8279306d-scratch
 datavolume.cdi.kubevirt.io/scratch-override condition met
 ```
 
-<!-- ev: scratch-override -->
-The scratch PVC was `ReadWriteOnce`, 11382292480 bytes (10855Mi), on `lvms-vg1`, while its target volume stayed on `ibmc-vpc-file-vm`. <!-- ev: override-not-reverted -->
+The scratch PVC was `ReadWriteOnce`, 11382292480 bytes (10855Mi), on `lvms-vg1`, while its target volume stayed on `ibmc-vpc-file-vm`. 
 The HyperConverged operator did not revert the override within 4 minutes. Now remove the field and check that the cluster is back to its earlier state:
 
 ```sh
@@ -133,11 +132,13 @@ hyperconverged.hco.kubevirt.io/kubevirt-hyperconverged patched
 |
 ```
 
-The patch removes the whole `spec.storage` object, which is correct only because `scratchSpaceStorageClass` is its only field. The second command prints the line `|`, which means the field is empty. The loop is a plain shell loop because macOS has no `timeout` command. It ends when the CDI configuration holds no calculated class, or after 60 checks 2 seconds apart (2 minutes). `oc wait` cannot wait for an empty value. The loop prints nothing.
+The patch removes the whole `spec.storage` object, which is correct only because `scratchSpaceStorageClass` is its only field. The second command prints the line `|`, which means the field is empty.
+
+The loop is a plain shell loop because macOS has no `timeout` command. It ends when the CDI configuration holds no calculated class, or after 60 checks 2 seconds apart (2 minutes). `oc wait` cannot wait for an empty value. The loop prints nothing.
 
 ## Step 4: Delete a VM and try to keep its detached disk
 
-The OpenShift Virtualization 5.0 release notes list as fixed an issue where a disk detached from a VM was deleted with that VM. Before the fix, the DataVolume kept an owner reference to the original VM, and garbage collection deleted the DataVolume and its PVC with the VM. [Red Hat: OpenShift Virtualization 5.0 release notes, fixed issues](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/virtualization/release-notes#virt-5-0-bug-fixes_virt-5-0-release-notes) <!-- ev: detached-disk-defect -->
+The OpenShift Virtualization 5.0 release notes list as fixed an issue where a disk detached from a VM was deleted with that VM. Before the fix, the DataVolume kept an owner reference to the original VM, and garbage collection deleted the DataVolume and its PVC with the VM. [Red Hat: OpenShift Virtualization 5.0 release notes, fixed issues](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/virtualization/release-notes#virt-5-0-bug-fixes_virt-5-0-release-notes) 
 On OpenShift Virtualization 5.0.0 the commands in this step did not show that fix: the DataVolume and PVC were deleted. Treat this step as a check of that defect.
 
 Create a stopped VM named `owner-vm` that owns a 1 GiB DataVolume named `keep-disk`. The VM never starts. Print the owner reference of the DataVolume. The file storage class gives the PVC a capacity of 10Gi for the 1Gi request.
@@ -181,7 +182,7 @@ Error from server (NotFound): datavolumes.cdi.kubevirt.io "keep-disk" not found
 Error from server (NotFound): persistentvolumeclaims "keep-disk" not found
 ```
 
-Garbage collection deleted the DataVolume and the PVC with the VM. <!-- ev: detached-disk-methods -->
+Garbage collection deleted the DataVolume and the PVC with the VM. 
 Three other ways of detaching the disk gave the same result:
 
 - Mark the volume hotpluggable on a running VM, apply the same patch, then delete the VM.
@@ -192,7 +193,9 @@ In the first two cases the owner reference stayed `VirtualMachine` and the delet
 
 ## Step 5: Find the Operator Update Planner
 
-The Operator Update Planner adds lifecycle and compatibility information to the Installed Operators page of the web console. It covers Operators installed with OLM Classic. When catalog metadata is available, the page shows the support phase of each Operator, the end date of that phase, and compatibility with the current OpenShift version. It is not available for hosted control planes. [Red Hat: OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#ocp-release-notes-operator-lifecycle_release-notes)
+The Operator Update Planner adds lifecycle and compatibility information to the Installed Operators page of the web console. It covers Operators installed with OLM Classic.
+
+When catalog metadata is available, the page shows the support phase of each Operator, the end date of that phase, and compatibility with the current OpenShift version. It is not available for hosted control planes. [Red Hat: OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#ocp-release-notes-operator-lifecycle_release-notes)
 
 List the Operators that OLM Classic installed. The planner covers these.
 
@@ -213,14 +216,18 @@ openshift-nmstate                          kubernetes-nmstate-operator      kube
 openshift-storage                          lvms-operator                    lvms-operator                    redhat-operators
 ```
 
-The Update Planner has no API that `oc` lists. The cluster has a console plugin named `cluster-update-console-plugin`, which provides the console page. In the web console, select **Operators**, then **Installed Operators**. Select the project `openshift-cnv`. The Cluster Observability Operator row shows the compatibility and the support phase. <!-- ev: update-planner-row -->
+The Update Planner has no API that `oc` lists. The cluster has a console plugin named `cluster-update-console-plugin`, which provides the console page.
+
+In the web console, select **Operators**, then **Installed Operators**. Select the project `openshift-cnv`. The Cluster Observability Operator row shows the compatibility and the support phase. 
 The OpenShift Virtualization 5.0.0 row shows `-` in the **Cluster compatibility** and **Support phase** columns.
 
 ![The Installed Operators page for the project openshift-cnv. The table has the columns Cluster compatibility and Support phase. Cluster Observability Operator 1.5.5 shows Compatible and Full support until Mar 31, 2030. OpenShift Virtualization 5.0.0 shows a dash in both columns.](images/installed-operators-openshift-cnv.png)
 
 ## Step 6: Read the etcd database quota
 
-OpenShift 5.0 lets you raise the etcd backend quota from 8 GiB up to 16 GiB with `spec.backendQuotaGiB` on the `etcd` resource named `cluster`. No feature gate is needed. You cannot lower the value after you raise it. The only way back to a lower quota is to restore the cluster from an etcd backup taken before the change. Red Hat advises against using the field unless the database is near the 8 GiB limit. [Red Hat: Selectable etcd database size for large clusters](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/etcd/index#etcd-selectable-db_etcd-performance)
+OpenShift 5.0 lets you raise the etcd backend quota from 8 GiB up to 16 GiB with `spec.backendQuotaGiB` on the `etcd` resource named `cluster`. No feature gate is needed. You cannot lower the value after you raise it. The only way back to a lower quota is to restore the cluster from an etcd backup taken before the change.
+
+Red Hat advises against using the field unless the database is near the 8 GiB limit. [Red Hat: Selectable etcd database size for large clusters](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/etcd/index#etcd-selectable-db_etcd-performance)
 
 This step makes no change. It reads the quota and the database size, then asks the API server to check two values without storing them.
 
@@ -245,12 +252,15 @@ The Etcd "cluster" is invalid:
 8
 ```
 
-<!-- ev: etcd-quota -->
-The field shows `8`. The next line shows the etcd endpoint, its version and its database size. The quota in the pod is `8589934592` bytes, which is 8 GiB. The dry run of `12` is accepted. The dry run of `7` is rejected with two messages: the value must be at least 8, and `etcd backendQuotaGiB may not be decreased`. The last line shows `8`, so neither dry run changed the resource.
+The field shows `8`. The next line shows the etcd endpoint, its version and its database size. The quota in the pod is `8589934592` bytes, which is 8 GiB.
+
+The dry run of `12` is accepted. The dry run of `7` is rejected with two messages: the value must be at least 8, and `etcd backendQuotaGiB may not be decreased`. The last line shows `8`, so neither dry run changed the resource.
 
 ## Step 7: Read the boot loader update service
 
-In OpenShift 5.0, RHCOS updates the boot loader when a node moves to a new operating system image. On x86_64 and ARM nodes, `bootloader-update.service` does this. On UEFI systems it updates the boot loader in the EFI System Partition. On BIOS systems it writes the boot loader to the boot sectors. Before 5.0 you ran `bootupctl update` by hand or applied a machine config. [Red Hat: OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#ocp-release-notes-rhcos_release-notes)
+In OpenShift 5.0, RHCOS updates the boot loader when a node moves to a new operating system image. On x86_64 and ARM nodes, `bootloader-update.service` does this. On UEFI systems it updates the boot loader in the EFI System Partition. On BIOS systems it writes the boot loader to the boot sectors.
+
+Before 5.0 you ran `bootupctl update` by hand or applied a machine config. [Red Hat: OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#ocp-release-notes-rhcos_release-notes)
 
 The update happens during an operating system update, which reboots the node. This step does not start an update, and it does not reboot or change the node. It reads the unit and the `bootupctl` state through a debug pod.
 
@@ -268,7 +278,6 @@ inactive
 Available components: BIOS EFI
 ```
 
-<!-- ev: bootupd-state -->
 The package `bootupd` is installed. The unit is described as `Update bootloader on boot` and its `ExecStart` is `/usr/bin/bootupctl update`. On the node, the unit is `disabled` and `inactive`, and `bootupctl status` lists the components `BIOS` and `EFI`.
 
 ## Step 8: Clean up

@@ -1,10 +1,9 @@
 # Monitor VMs with OpenShift Virtualization 5 dashboards
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Read the nine Perses dashboards in the OpenShift 5 console, trigger a VM panic alert, and follow it into the incident view and the troubleshooting panel.
 
-Time: 40 minutes
+**Time:** 40 minutes
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/vm-dashboards.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The VM `demo-web` writes a file so that the utilization dashboards show disk traffic (step 2).
 2. The VM `demo-panic` has an `isa` panic device and crashes its own kernel ten minutes after it boots (steps 2 and 6).
@@ -44,7 +43,7 @@ You need:
 - `jq` installed on the machine that runs `oc`.
 - Room for two VMs with 1 vCPU, 2 GiB of memory and 30 GiB of disk each.
 
-Run the commands from this folder, `tutorials/vm-dashboards`. Download the files for this tutorial from this page: [openshift-v5-vm-dashboards.tar.gz](../../openshift-v5-vm-dashboards.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from this folder, `tutorials/vm-dashboards`. The files are also in [openshift-v5-vm-dashboards.tar.gz](../../openshift-v5-vm-dashboards.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Check what the cluster already has
 
@@ -166,7 +165,6 @@ The pod list shows the Cluster Health Analyzer and `korrel8r` pods once COO has 
 
 The alert's labels name `vm-dashboards-demo` and `demo-panic`. `ClusterVMPanicDetected` has no `name` label, because it counts VMs across the cluster. Its description says how many panics the VM had in the last 24 hours. The same expression can be run in **Observe** > **Metrics** with `kubevirt_vmi_guest_os_panic_total`.
 
-<!-- ev: panic-alert -->
 
 ## Step 7: Read the incident
 

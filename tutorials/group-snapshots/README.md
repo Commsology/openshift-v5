@@ -1,10 +1,9 @@
 # Snapshot a multi-disk VM with a volume group snapshot
 
-<!-- evidence: executed where=odf-mzr1 date=2026-11-14 -->
 
 Take one volume group snapshot of a running VM's two data disks on ODF, compare it with two single snapshots, and restore the group.
 
-Time: 1 hour
+**Time:** 1 hour
 
 By the end of this tutorial you will have:
 
@@ -26,7 +25,7 @@ By the end of this tutorial you will have:
 
 ## Terms used in this page
 
-- **Volume group snapshot**: a point-in-time copy of several PVCs taken in one request. Red Hat documents that it "represents copies from multiple volumes that are taken at the same point-in-time" ([OpenShift 5.0 storage](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/storage/index#persistent-storage-csi-group-snapshots)). <!-- ev: group-definition -->
+- **Volume group snapshot**: a point-in-time copy of several PVCs taken in one request. Red Hat documents that it "represents copies from multiple volumes that are taken at the same point-in-time" ([OpenShift 5.0 storage](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/storage/index#persistent-storage-csi-group-snapshots)). 
 - **VolumeGroupSnapshotClass**: a cluster object that names the storage driver and its settings for group snapshots.
 - **Member snapshot**: the ordinary `VolumeSnapshot` that a group snapshot creates for each PVC it selects.
 - **Crash-consistent**: a copy that holds the disk as it would be after a power cut. The guest does not flush or pause writes first.
@@ -40,7 +39,7 @@ You need:
 - `virtctl` 1.9 or later, `envsubst`, `ssh` and `ssh-keygen` on your workstation.
 - A node that can pull `quay.io/containerdisks/fedora`.
 
-The VM keeps its root disk in a container disk, so the tutorial needs no default storage class. Run the commands from `tutorials/group-snapshots`. Download the files for this tutorial from this page: [openshift-v5-group-snapshots.tar.gz](../../openshift-v5-group-snapshots.tar.gz). Unpack it and run the commands from the folder it makes.
+The VM keeps its root disk in a container disk, so the tutorial needs no default storage class. Run the commands from `tutorials/group-snapshots`. The files are also in [openshift-v5-group-snapshots.tar.gz](../../openshift-v5-group-snapshots.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Find the driver that supports group snapshots
 
@@ -68,14 +67,18 @@ openshift-storage.cephfs.csi.ceph.com-ctrlplugin                 csi-cephfsplugi
 openshift-storage.rbd.csi.ceph.com-ctrlplugin                    csi-rbdplugin,csi-provisioner,csi-resizer,csi-attacher,csi-snapshotter,csi-addons,csi-omap-generator,log-rotator
 ```
 
-Look at the output. ODF created one group snapshot class, `ocs-storagecluster-cephfs-groupsnapclass`, and it uses the API group `groupsnapshot.storage.openshift.io`. The upstream Kubernetes group `groupsnapshot.storage.k8s.io` holds no class. The CephFS controller pod has a second snapshot sidecar, `ex-csi-snapshotter`. The RBD controller pod does not. So on this cluster the group snapshot path that ODF ships is CephFS. The tutorial uses CephFS volumes for the VM data disks. [Limits on RBD](#limits-on-rbd) says what happened with RBD.
+Look at the output. ODF created one group snapshot class, `ocs-storagecluster-cephfs-groupsnapclass`, and it uses the API group `groupsnapshot.storage.openshift.io`. The upstream Kubernetes group `groupsnapshot.storage.k8s.io` holds no class.
 
-<!-- ev: odf-group-class -->
-<!-- ev: cephfs-ex-sidecar -->
+The CephFS controller pod has a second snapshot sidecar, `ex-csi-snapshotter`. The RBD controller pod does not.
+
+So on this cluster the group snapshot path that ODF ships is CephFS. The tutorial uses CephFS volumes for the VM data disks. [Limits on RBD](#limits-on-rbd) says what happened with RBD.
+
 
 ## Step 2: Create a VM with two data disks
 
-The VM boots from a Fedora container disk. It has two blank 2 GiB data disks, `data1` and `data2`, on the `ocs-storagecluster-cephfs` storage class. Both data volumes carry the label `vgs-group=vgs-vm`, which the group snapshot uses to select them. Cloud-init writes a script, `writer.sh`, to the guest. The script writes a rising counter to `data1` and then the same counter to `data2`, in a loop, straight to the disks. A copy of the two disks taken at one moment shows the same counter on both, or `data1` one step ahead.
+The VM boots from a Fedora container disk. It has two blank 2 GiB data disks, `data1` and `data2`, on the `ocs-storagecluster-cephfs` storage class. Both data volumes carry the label `vgs-group=vgs-vm`, which the group snapshot uses to select them.
+
+Cloud-init writes a script, `writer.sh`, to the guest. The script writes a rising counter to `data1` and then the same counter to `data2`, in a loop, straight to the disks. A copy of the two disks taken at one moment shows the same counter on both, or `data1` one step ahead.
 
 Create an SSH key, load it into the manifest and apply. `envsubst` is limited to the one variable, so the `$` signs inside the script stay as they are.
 
@@ -104,7 +107,6 @@ lrwxrwxrwx. 1 root root 9 Nov 14 12:46 virtio-data2 -> ../../vdc
 
 Look at the PVC list. The `VGS-GROUP` column shows `vgs-vm` on both PVCs: the data volume labels were copied to the PVCs. The PVCs are 3 GiB although the volumes asked for 2 GiB; CDI adds room for the file system. The guest sees the two disks as `vdb` and `vdc`, with stable names under `/dev/disk/by-id`.
 
-<!-- ev: label-propagates -->
 
 ## Step 3: Start the writer
 
@@ -143,10 +145,10 @@ snapshot-21e439a3ef325767c047909db74bec8abc920ec571ba8cdd26a9186e551372f5   data
 snapshot-da6c8ff579b4bd2c6d07210689c3773034153d9338b08ffe1857a5cf9079e4e3   data2   vgs-vm-group   true
 ```
 
-Look at the output. The group was ready 6 seconds after it was created. It made one member snapshot for each PVC, named with a hash, and each member names its group in `status.volumeGroupSnapshotName`. One member showed `READY` as `false` at the instant of the listing (`data1` or `data2`); both were `true` a minute later. The member snapshots also carried the message `Failed to set default snapshot class with error cannot find default snapshot class` in `status.error` while `readyToUse` was `true`: the cluster has no default snapshot class and the message did not stop the snapshot.
+Look at the output. The group was ready 6 seconds after it was created. It made one member snapshot for each PVC, named with a hash, and each member names its group in `status.volumeGroupSnapshotName`.
 
-<!-- ev: group-snapshot-ready -->
-<!-- ev: member-error-message -->
+One member showed `READY` as `false` at the instant of the listing (`data1` or `data2`); both were `true` a minute later. The member snapshots also carried the message `Failed to set default snapshot class with error cannot find default snapshot class` in `status.error` while `readyToUse` was `true`: the cluster has no default snapshot class and the message did not stop the snapshot.
+
 
 ## Step 5: Take two single snapshots for comparison
 
@@ -201,18 +203,15 @@ Look at the last four lines. The two disks restored from the group both hold 356
 
 Red Hat documents that a group snapshot gives "no guarantees of application consistency, for example, crash consistency, are provided beyond those provided by the storage system" ([limitations](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/storage/index#persistent-storage-csi-group-snapshots-limitations_persistent-storage-csi-group-snapshots)). The writer here does not flush or pause. The group is a point-in-time copy, not an application-consistent one.
 
-<!-- ev: group-limits -->
-<!-- ev: group-consistent -->
-<!-- ev: single-skew -->
-<!-- ev: restore-from-members -->
 
 ## Limits on RBD
 
-The VM disks on the `ocs-storagecluster-ceph-rbd-virtualization` storage class could not use a group snapshot on this cluster. A `VolumeGroupSnapshot` for two RBD block PVCs stayed at `readyToUse: false` with a bound content object; its only event was `CreatingGroupSnapshot`, and it was still false 13 minutes later. The RBD controller pod has no group snapshot sidecar (step 1). Setting `spec.snapshotPolicy: volumeGroupSnapshot` on the RBD `Driver` object added the feature gate `CSIVolumeGroupSnapshot=true` to the existing `csi-snapshotter` sidecar, and the group still did not become ready. The sidecar's client reads the API version `v1beta2` of the group snapshot objects, and the `groupsnapshot.storage.k8s.io` CRDs on OpenShift 5.0.1 serve only `v1`. Red Hat's release notes list group snapshots as generally available and ODF as supporting them ([OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes)).
+The VM disks on the `ocs-storagecluster-ceph-rbd-virtualization` storage class could not use a group snapshot on this cluster. A `VolumeGroupSnapshot` for two RBD block PVCs stayed at `readyToUse: false` with a bound content object; its only event was `CreatingGroupSnapshot`, and it was still false 13 minutes later.
 
-<!-- ev: odf-supported-claim -->
-<!-- ev: rbd-group-stuck -->
-<!-- ev: rbd-sidecar-version -->
+The RBD controller pod has no group snapshot sidecar (step 1). Setting `spec.snapshotPolicy: volumeGroupSnapshot` on the RBD `Driver` object added the feature gate `CSIVolumeGroupSnapshot=true` to the existing `csi-snapshotter` sidecar, and the group still did not become ready. The sidecar's client reads the API version `v1beta2` of the group snapshot objects, and the `groupsnapshot.storage.k8s.io` CRDs on OpenShift 5.0.1 serve only `v1`.
+
+Red Hat's release notes list group snapshots as generally available and ODF as supporting them ([OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes)).
+
 
 ## Clean-up
 
@@ -234,7 +233,6 @@ No resources found
 
 Look at the output. The namespace was gone and no `vgs-demo` volume or snapshot content was left. Right after the delete, `oc get pv` can list a volume as `Terminating` for a few seconds. Run the check again and it is gone.
 
-<!-- ev: cleanup-group -->
 
 ## Next steps
 

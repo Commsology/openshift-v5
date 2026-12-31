@@ -1,10 +1,9 @@
 # Hot swap a running VM network in OpenShift Virtualization
 
-<!-- evidence: executed where=sno-v5b date=2026-11-14 -->
 
 Change the secondary network of a running OpenShift Virtualization 5.0 VM with one patch, and check that the VM keeps running and keeps its MAC address.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/vm-network-hot-swap.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels are already there.
+Bold: created on this page. Grey: already there.
 
 1. The Linux bridges `hs-br-a` and `hs-br-b` exist on each node. Each pair is one network across both nodes, joined by a VXLAN tunnel.
 2. The three VMs: `hs-mover` starts on `net-a`, `hs-peer-a` is on `net-a` and `hs-peer-b` is on `net-b`.
@@ -56,7 +55,9 @@ mkdir -p "$HS_DIR"
 
 ## Step 1: Build two isolated networks across both nodes
 
-A swap needs two networks that a VM can join. The policies in `manifests/01-bridges.yaml` create the same two Linux bridges on each node: `hs-br-a` and `hs-br-b`. Each bridge has one VXLAN port that points at the other node, with VXLAN ID 100 for `hs-br-a` and 200 for `hs-br-b`. A VM on `hs-br-a` on one node therefore shares one Ethernet segment with a VM on `hs-br-a` on the other node, and cannot see `hs-br-b`. The VXLAN ports and the bridges use MTU 1450, because the tunnel adds 50 bytes to each frame. The policies turn STP off. Step 6 shows why.
+A swap needs two networks that a VM can join. The policies in `manifests/01-bridges.yaml` create the same two Linux bridges on each node: `hs-br-a` and `hs-br-b`. Each bridge has one VXLAN port that points at the other node, with VXLAN ID 100 for `hs-br-a` and 200 for `hs-br-b`. A VM on `hs-br-a` on one node therefore shares one Ethernet segment with a VM on `hs-br-a` on the other node, and cannot see `hs-br-b`.
+
+The VXLAN ports and the bridges use MTU 1450, because the tunnel adds 50 bytes to each frame. The policies turn STP off. Step 6 shows why.
 
 ```sh
 oc get nodes -o custom-columns=NAME:.metadata.name,IP:.status.addresses[0].address
@@ -93,7 +94,6 @@ hs-vx-b          UNKNOWN        8a:6a:5b:db:13:e8 <BROADCAST,MULTICAST,UP,LOWER_
 ```
 
 Look at the output. Both policies report `Available`. Each node shows the four interfaces `hs-br-a`, `hs-vx-a`, `hs-br-b` and `hs-vx-b`, and the `0` is the STP state of `hs-br-a`: STP is off.
-<!-- ev: bridges-ready -->
 
 ## Step 2: Create the networks and three VMs
 
@@ -166,11 +166,12 @@ PING 10.100.1.12 (10.100.1.12) 56(84) bytes of data.
 ```
 
 Look at the output. Note the UID, the boot time and the MAC address `02:00:00:00:10:10`. `hs-peer-a` answered all three pings and `hs-peer-b` answered none, because it is on the other network.
-<!-- ev: before-swap -->
 
 ## Step 4: Swap the VM to net-b
 
-Start a ping from the guest to each peer, every 0.2 seconds, and log the reply times. Then patch the VM so that the interface `lan` names `net-b`. The patch changes only the network name. The VM controller adds the condition `MigrationRequired` and starts a live migration. The script `scripts/wait-migration.sh` waits until the migration has succeeded and prints its start and end times.
+Start a ping from the guest to each peer, every 0.2 seconds, and log the reply times. Then patch the VM so that the interface `lan` names `net-b`. The patch changes only the network name.
+
+The VM controller adds the condition `MigrationRequired` and starts a live migration. The script `scripts/wait-migration.sh` waits until the migration has succeeded and prints its start and end times.
 
 ```sh
 scripts/guest.sh hs-mover 'nohup sh -c "ping -D -i 0.2 10.100.1.11 > /tmp/ping-a.log 2>&1" >/dev/null 2>&1 & nohup sh -c "ping -D -i 0.2 10.100.1.12 > /tmp/ping-b.log 2>&1" >/dev/null 2>&1 & sleep 2; echo pings started'
@@ -193,7 +194,6 @@ hs-peer-b   sno-v5b-host2.sno-v5b.ibmcloud.private   net-b
 ```
 
 Look at the output. The condition has the reason `AutoMigrationDueToLiveUpdate`. The migration moved `hs-mover` from node 2 to node 1, and the VMI now names `net-b`. The migration ran for one second.
-<!-- ev: swap-migration -->
 
 Now check the guest. The VMI UID, the boot time and the MAC address must match step 3. Then read the ping logs and ping both peers again.
 
@@ -225,9 +225,9 @@ PING 10.100.1.11 (10.100.1.11) 56(84) bytes of data.
 3 packets transmitted, 0 received, 100% packet loss, time 2065ms
 ```
 
-Look at the output. The VMI UID, the boot time and the MAC address are the same as in step 3, so the guest was not restarted. The replies from `hs-peer-a` stopped in the second the migration ended. The replies from `hs-peer-b` began one second later. The VM was off the network for about one second. After the swap, `hs-peer-b` answers and `hs-peer-a` does not.
-<!-- ev: guest-unchanged -->
-<!-- ev: connectivity-moves -->
+Look at the output. The VMI UID, the boot time and the MAC address are the same as in step 3, so the guest was not restarted. The replies from `hs-peer-a` stopped in the second the migration ended. The replies from `hs-peer-b` began one second later.
+
+The VM was off the network for about one second. After the swap, `hs-peer-b` answers and `hs-peer-a` does not.
 
 ## Step 5: Swap the VM back to net-a
 
@@ -271,7 +271,6 @@ PING 10.100.1.12 (10.100.1.12) 56(84) bytes of data.
 ```
 
 Look at the output. The VMI UID is unchanged after two migrations. The replies from `hs-peer-b` stopped when the second migration ended, and the replies from `hs-peer-a` began in the same second. The VM is back on node 2 and on `net-a`.
-<!-- ev: swap-back -->
 
 ## Step 6: See why the bridges have STP off
 
@@ -303,7 +302,6 @@ peer-b: replies=24 first=09:16:51 last=09:16:54
 ```
 
 Look at the output. The first reply from `hs-peer-b` came 30 seconds after the migration ended. With STP off the same swap took one second. Any Linux bridge network that you use for hot swap needs STP off, or each swap costs 30 seconds of network downtime.
-<!-- ev: stp-delay -->
 
 ## Clean-up
 
@@ -336,7 +334,6 @@ No resources found
 ```
 
 Look at the output. Both nodes report no `hs-` interface, the namespace is not found and no policy is left.
-<!-- ev: cleanup -->
 
 ## Next steps
 

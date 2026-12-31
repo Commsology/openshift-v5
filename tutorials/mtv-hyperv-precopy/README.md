@@ -1,12 +1,11 @@
 # Check what Hyper-V disk pre-copy does in MTV 5.0
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
 Run an MTV 5.0 Hyper-V plan with preCopySourceDisks and see what it changes. It does not copy while the source VM runs, and it did not shorten downtime.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
-**In MTV 5.0.0 (Developer Preview), `preCopySourceDisks` does not copy the disks while the source VM runs.** <!-- ev: dev-preview-status --> The plan powers the VM off first (the plan phases `StorePowerState`, `PowerOffSource` and `WaitForPowerOff`). <!-- ev: off-before-copy --> Then an init container converts the VHDX file to a raw block PVC, and virt-v2v customises the guest. <!-- ev: init-container-copy --> On the same host and guest, the source VM was off for 3 minutes 29 seconds with the field set and 2 minutes 42 seconds without it, so the field added about 47 seconds. <!-- ev: slower-than-cold --> What the field changes is where the disk lands: as a raw block PVC, written by an init container before conversion.
+**In MTV 5.0.0 (Developer Preview), `preCopySourceDisks` does not copy the disks while the source VM runs.**  The plan powers the VM off first (the plan phases `StorePowerState`, `PowerOffSource` and `WaitForPowerOff`).  Then an init container converts the VHDX file to a raw block PVC, and virt-v2v customises the guest.  On the same host and guest, the source VM was off for 3 minutes 29 seconds with the field set and 2 minutes 42 seconds without it, so the field added about 47 seconds.  What the field changes is where the disk lands: as a raw block PVC, written by an init container before conversion.
 
 This page builds on [Build a Hyper-V host on IBM Cloud VPC as a migration source](../mtv-hyperv/host.md) and [Migrate a Hyper-V VM to OpenShift Virtualization with MTV](../mtv-hyperv/README.md).
 
@@ -22,7 +21,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/mtv-hyperv-precopy.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels were already there.
+Bold: created on this page. Grey: already there.
 
 1. The plan `hv-precopy` with `preCopySourceDisks: true` and its maps `hv-precopy-netmap` and `hv-precopy-storagemap` (step 2).
 2. Phase 1, the init container `hyperv-disk-copy`, which converts the VHDX file to raw data (step 3).
@@ -49,11 +48,13 @@ You need:
 
 The cold migration of the same VM is the baseline. Its time varies by run: 3 minutes 8 seconds in one run and 2 minutes 56 seconds in another. The comparison in step 4 uses a cold run made the same day, on the same host and guest.
 
-The Red Hat release notes for MTV 5.0 describe the field as a two-phase transfer in which MTV copies the VHDX files from the SMB share, then virt-v2v customises the guest in place. They label it a Developer Preview feature. No feature gate or ForkliftController setting is needed: the field is on the `Plan` resource of MTV 5.0.0. Source: [MTV 5.0 release notes](https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/5.0/html/release_notes/index), item MTV-5502.
+The Red Hat release notes for MTV 5.0 describe the field as a two-phase transfer. In that description, MTV copies the VHDX files from the SMB share, then virt-v2v customises the guest in place. They label it a Developer Preview feature.
+
+No feature gate or ForkliftController setting is needed: the field is on the `Plan` resource of MTV 5.0.0. Source: [MTV 5.0 release notes](https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/5.0/html/release_notes/index), item MTV-5502.
 
 The Hyper-V provider supports cold migration only. The plan still has `type: cold`, so the controller turns the source VM off before it reads the disks. The field changes how the disks are copied, not whether the VM is running. Step 4 measures the effect.
 
-Run the commands from `tutorials/mtv-hyperv-precopy`. Download the files for this tutorial from this page: [openshift-v5-mtv-hyperv-precopy.tar.gz](../../openshift-v5-mtv-hyperv-precopy.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/mtv-hyperv-precopy`. The files are also in [openshift-v5-mtv-hyperv-precopy.tar.gz](../../openshift-v5-mtv-hyperv-precopy.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Write a marker in the running guest
 
@@ -70,9 +71,9 @@ d2b5c2edb0408e774b893c88112f1ee07f65a2135981900c2952374813f02ba1  data/payload.b
 20f90b3962cec5cb9613f8870dc97ee4b2ed3973f1f18cb052ed66f3455ad482  data/precopy-marker.txt
 ```
 
-Every `hostssh` call prints a `Permanently added` line and a three-line post-quantum key exchange warning from the SSH client on standard error. These warnings are expected, and the output blocks in this page do not show them.
+Every `hostssh` call prints a `Permanently added` line and a three-line post-quantum key exchange warning from the SSH client on standard error. These warnings are expected, and the output blocks do not show them.
 
-Look at the output. The marker holds a timestamp, and two checksums are printed. Note them. The `payload.bin` checksum and the marker time differ on every run, so your values will not match the ones in this page.
+Look at the output. The marker holds a timestamp, and two checksums are printed. Note them. The `payload.bin` checksum and the marker time differ on every run, so your values will not match the ones shown here.
 
 ## Step 2: Create the maps and the plan
 
@@ -94,7 +95,9 @@ plan.forklift.konveyor.io/hv-precopy condition met
 cold true
 ```
 
-Look at the output. The plan is ready, its type is `cold` and `preCopySourceDisks` is `true`. A `Critical` condition would stop the migration. The plan can also show a `NetMapPreservingIPsOnPodNetwork` condition that warns static IPs are not preserved on the pod network. It does not affect this tutorial.
+Look at the output. The plan is ready, its type is `cold` and `preCopySourceDisks` is `true`. A `Critical` condition would stop the migration.
+
+The plan can also show a `NetMapPreservingIPsOnPodNetwork` condition that warns static IPs are not preserved on the pod network. It does not affect this tutorial.
 
 ## Step 3: Run the migration and watch the phases
 
@@ -120,7 +123,11 @@ Pre-copy: converting /hyperv/ubuntu-src.vhdx -> /dev/block0 (qemu-img convert vh
 migration.forklift.konveyor.io/hv-precopy condition met
 ```
 
-Look at the output. The source VM `ubuntu-src` has the state `Off` while the init container runs. <!-- ev: off-before-copy --> The init container log starts with `Pre-copy: converting /hyperv/ubuntu-src.vhdx -> /dev/block0 (qemu-img convert vhdx->raw)`, then shows a progress percentage from `0.00/100%` upward, and ends with `Pre-copy done: /dev/block0`. <!-- ev: init-container-copy --> A read taken just as the init container starts prints only the first part of the log, as the first output block of this step does: it stops at `(4.01/100%)`. Run the same `oc logs` command again until `Pre-copy done: /dev/block0` appears. Phase 1 took 73 seconds in the first run. Phase 2 is virt-v2v running afterwards in the same pod.
+Look at the output. The source VM `ubuntu-src` has the state `Off` while the init container runs.  The init container log starts with `Pre-copy: converting /hyperv/ubuntu-src.vhdx -> /dev/block0 (qemu-img convert vhdx->raw)`, then shows a progress percentage from `0.00/100%` upward, and ends with `Pre-copy done: /dev/block0`. 
+
+A read taken just as the init container starts prints only the first part of the log, as the first output block of this step does: it stops at `(4.01/100%)`. Run the same `oc logs` command again until `Pre-copy done: /dev/block0` appears.
+
+Phase 1 took 73 seconds in the first run. Phase 2 is virt-v2v running afterwards in the same pod.
 
 ## Step 4: Read the times
 
@@ -154,9 +161,13 @@ Message     : 'ubuntu-src' shut down was initiated using the Shutdown Integratio
 
 The listing in this step is trimmed to the two newest events. Your output holds 8 or more events from the 20-event window, because the earlier start-up events of the VM match the filter too.
 
-Look at the output. The migration `start` and `end` give the plan's total time. The plan has a `PreflightInspection` step of 20 seconds, then `ImageConversion`, which holds the init container copy of phase 1. Hyper-V event times are in the host's local time zone, not in Coordinated Universal Time. The host in the example output was six hours behind, so 14:44 means 20:44Z. Convert them before you compare them with the plan times. <!-- ev: host-local-times -->
+Look at the output. The migration `start` and `end` give the plan's total time. The plan has a `PreflightInspection` step of 20 seconds, then `ImageConversion`, which holds the init container copy of phase 1.
 
-Event 18504, "shut down using the Shutdown Integration Component ... Force = true", is the power-off. It came at 20:44:23Z, 16 seconds after the plan started and before any disk was read. <!-- ev: event-18504 --> The source VM is never started again, so the source-off time runs from event 18504 until the VM on OpenShift reaches `Running`. Read that time with:
+Hyper-V event times are in the host's local time zone, not in Coordinated Universal Time. The host in the example output was six hours behind, so 14:44 means 20:44Z. Convert them before you compare them with the plan times. 
+
+Event 18504, "shut down using the Shutdown Integration Component ... Force = true", is the power-off. It came at 20:44:23Z, 16 seconds after the plan started and before any disk was read. 
+
+The source VM is never started again, so the source-off time runs from event 18504 until the VM on OpenShift reaches `Running`. Read that time with:
 
 ```sh
 oc get vmi ubuntu-src -n mtv-hv-precopy -o json | jq -c '.status.phaseTransitionTimestamps'
@@ -166,9 +177,13 @@ oc get vmi ubuntu-src -n mtv-hv-precopy -o json | jq -c '.status.phaseTransition
 [{"phase":"Pending","phaseTransitionTimestamp":"2026-11-13T20:47:48Z"},{"phase":"Scheduling","phaseTransitionTimestamp":"2026-11-13T20:47:48Z"},{"phase":"Scheduled","phaseTransitionTimestamp":"2026-11-13T20:47:50Z"},{"phase":"Running","phaseTransitionTimestamp":"2026-11-13T20:47:52Z"}]
 ```
 
-Look at the output. In the run behind this page the VM on OpenShift was `Running` at 20:47:52Z, so the source VM was off for 3 minutes 29 seconds and the plan took 3 minutes 41 seconds. A second run on a new host, with the same plan, had a plan time of 3 minutes 34 seconds. Event 18504 came at 21:40:27Z, and the VM on OpenShift was `Running` at 21:43:52Z, so the source VM was off for 3 minutes 25 seconds.
+Look at the output. In the run behind this page the VM on OpenShift was `Running` at 20:47:52Z. The source VM was therefore off for 3 minutes 29 seconds, and the plan took 3 minutes 41 seconds.
 
-A cold migration of the same VM on the same host that day, run with the plan and steps of [part 2](../mtv-hyperv/README.md), had a source-off time of 2 minutes 42 seconds and a plan time of 2 minutes 56 seconds. The cold plan has no `PreflightInspection` step. Its `ImageConversion` took 58 seconds and its `DiskTransferV2v` 91 seconds. With the field set, the migration was about 47 seconds slower in source-off time and 45 seconds slower in total. In MTV 5.0.0 the field does not reduce downtime. <!-- ev: slower-than-cold -->
+A second run on a new host, with the same plan, had a plan time of 3 minutes 34 seconds. Event 18504 came at 21:40:27Z, and the VM on OpenShift was `Running` at 21:43:52Z, so the source VM was off for 3 minutes 25 seconds.
+
+A cold migration of the same VM ran on the same host that day, with the plan and steps of [part 2](../mtv-hyperv/README.md). It had a source-off time of 2 minutes 42 seconds and a plan time of 2 minutes 56 seconds. The cold plan has no `PreflightInspection` step. Its `ImageConversion` took 58 seconds and its `DiskTransferV2v` 91 seconds.
+
+With the field set, the migration was about 47 seconds slower in source-off time and 45 seconds slower in total. In MTV 5.0.0 the field does not reduce downtime. 
 
 ## Step 5: Check the disk, the marker and the checksum
 
@@ -192,7 +207,9 @@ d2b5c2edb0408e774b893c88112f1ee07f65a2135981900c2952374813f02ba1  data/payload.b
 20f90b3962cec5cb9613f8870dc97ee4b2ed3973f1f18cb052ed66f3455ad482  data/precopy-marker.txt
 ```
 
-Look at the output. The listing has two PVCs. The data PVC `hv-precopy-ubuntu-src-disk-0-*` has the mode `Block` and the class `lvms-vg1`. The 1 Gi PVC `hyperv-pvc-...` has the mode `Filesystem`: it is MTV's own working volume, not the VM disk. <!-- ev: block-pvc --> The marker time and both checksums match the values from step 1. <!-- ev: marker-checksums -->
+Look at the output. The listing has two PVCs.
+
+The data PVC `hv-precopy-ubuntu-src-disk-0-*` has the mode `Block` and the class `lvms-vg1`. The 1 Gi PVC `hyperv-pvc-...` has the mode `Filesystem`: it is MTV's own working volume, not the VM disk.  The marker time and both checksums match the values from step 1. 
 
 ## Clean-up
 

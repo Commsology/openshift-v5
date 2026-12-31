@@ -1,10 +1,9 @@
 # Live migrate VMs between RHCOS 9 and 10 nodes
 
-<!-- evidence: executed where=sno-v5b date=2026-11-14 -->
 
 Put one node on RHEL CoreOS 9.8 and another on 10.2 in one OpenShift 5.0 cluster, then live migrate a running VM from one to the other and back.
 
-Time: 90 minutes
+**Time:** 90 minutes
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/vm-live-migration-rhcos.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The machine config pool `rhel9` sets `osImageStream` to `rhel-9`, so node 2 moves to RHCOS 9.8 (step 2).
 2. The VM `mig-vm`, a Fedora 42 guest, starts on node 1 (step 3).
@@ -42,7 +41,6 @@ You need:
 - The files for this tutorial, in the folder `tutorials/vm-live-migration-rhcos`. Download them from this page as [openshift-v5-vm-live-migration-rhcos.tar.gz](../../openshift-v5-vm-live-migration-rhcos.tar.gz), unpack it, and run the commands from the folder it makes.
 
 Red Hat's machine configuration guide says that a cluster with a mixture of RHCOS 9.x and 10.x nodes is not supported, and the tutorial runs on a standalone cluster. Red Hat's OpenShift Virtualization 5.0 release notes say that live migration between RHCOS 9.x and 10.x worker nodes is supported. The tutorial tests the migration and does not make the mixed cluster supported. [Updating the cluster to RHCOS 10.x](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/machine_configuration/index) [Virtualization release notes 5.0](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/virtualization/index)
-<!-- ev: support-statement -->
 
 In `manifests/02-vm.yaml`, replace the node name in the `nodeAffinity` with the name of node 1.
 
@@ -80,11 +78,14 @@ sno-v5b-host2.sno-v5b.ibmcloud.private   Red Hat Enterprise Linux CoreOS 10.2.20
 ```
 
 Look at the output. The cluster default is `rhel-10` and `rhel-9` is also available. Neither pool sets a stream, so both use the default, and both nodes run RHCOS 10.2 with kernel 6.12.
-<!-- ev: streams-before -->
 
 ## Step 2: Give one node its own pool on the rhel-9 stream
 
-The manifest `manifests/01-pool.yaml` creates the pool `rhel9` with `osImageStream.name: rhel-9`. The pool takes the machine configs of the `worker` role and of its own role, and selects the nodes that carry the label `node-role.kubernetes.io/rhel9`. Labelling the node moves it into the new pool. The pool drains the node, rebases it onto the RHCOS 9 image and reboots it. The first `oc wait` waits for the update to start and the second for it to finish. The `oc get csr` line approves any kubelet serving certificate request that the reboot left pending.
+The manifest `manifests/01-pool.yaml` creates the pool `rhel9` with `osImageStream.name: rhel-9`. The pool takes the machine configs of the `worker` role and of its own role, and selects the nodes that carry the label `node-role.kubernetes.io/rhel9`.
+
+Labelling the node moves it into the new pool. The pool drains the node, rebases it onto the RHCOS 9 image and reboots it.
+
+The first `oc wait` waits for the update to start and the second for it to finish. The `oc get csr` line approves any kubelet serving certificate request that the reboot left pending.
 
 ```sh
 oc apply -f manifests/01-pool.yaml
@@ -113,11 +114,14 @@ sno-v5b-host2.sno-v5b.ibmcloud.private   Red Hat Enterprise Linux CoreOS 9.8.202
 ```
 
 Look at the output. The pool `rhel9` sets the stream `rhel-9` and has one updated machine. Node 2 reports RHCOS 9.8 with a 5.14 kernel, and node 1 still reports RHCOS 10.2 with kernel 6.12.
-<!-- ev: node-on-rhel9 -->
 
 ## Step 3: Create a VM on the RHCOS 10 node
 
-The manifest `manifests/02-vm.yaml` creates the namespace `mig-demo` and one Fedora 42 VM, `mig-vm`, with a container disk, 2 GiB of memory, and a preference for node 1. The manifest holds the host name of node 1 in its node affinity, under `kubernetes.io/hostname`. Replace it with the name of your node 1 before you apply it. At boot the guest starts a loop that appends the time to `/dev/shm/ticks` every 0.1 seconds. The file lives in the guest's memory, so a restart empties it. The command waits for the guest to accept an SSH login, shows where the VM runs and whether it can live migrate, and records the VMI UID, the guest boot time, the guest kernel and the guest OS.
+The manifest `manifests/02-vm.yaml` creates the namespace `mig-demo` and one Fedora 42 VM, `mig-vm`, with a container disk, 2 GiB of memory, and a preference for node 1. The manifest holds the host name of node 1 in its node affinity, under `kubernetes.io/hostname`. Replace it with the name of your node 1 before you apply it.
+
+At boot the guest starts a loop that appends the time to `/dev/shm/ticks` every 0.1 seconds. The file lives in the guest's memory, so a restart empties it.
+
+The command waits for the guest to accept an SSH login. It then shows where the VM runs and whether it can live migrate. It also records the VMI UID, the guest boot time, the guest kernel and the guest OS.
 
 ```sh
 ssh-keygen -q -t ed25519 -N '' -f "$MG_DIR/mig-demo"
@@ -144,7 +148,6 @@ Fedora release 42 (Adams)
 ```
 
 Look at the output. The VM runs on node 1, which runs RHCOS 10.2, and `LiveMigratable` is `True`. Note the UID and the boot time. The guest runs Fedora 42 with its own kernel, 6.14, which does not depend on the node's.
-<!-- ev: vm-on-rhel10 -->
 
 ## Step 4: Migrate the VM to the RHCOS 9 node
 
@@ -170,8 +173,9 @@ boot: 2026-11-14 10:51:32
 ticks=268 longest_gap=0.13s
 ```
 
-Look at the output. The VM moved from node 1 (RHCOS 10.2) to node 2 (RHCOS 9.8). The VMI UID and the boot time are the same, so the guest was not restarted. The tick file kept every tick since boot. The tick file held 268 ticks and the longest gap between two ticks was 0.13 seconds, against a tick every 0.1 seconds. The migration ran for one second.
-<!-- ev: migrate-to-rhel9 -->
+Look at the output. The VM moved from node 1 (RHCOS 10.2) to node 2 (RHCOS 9.8). The VMI UID and the boot time are the same, so the guest was not restarted.
+
+The tick file kept every tick since boot. The tick file held 268 ticks and the longest gap between two ticks was 0.13 seconds, against a tick every 0.1 seconds. The migration ran for one second.
 
 ## Step 5: Migrate the VM back to RHCOS 10
 
@@ -198,8 +202,7 @@ boot: 2026-11-14 10:51:32
 ticks=404 longest_gap=0.15s
 ```
 
-Look at the output. The VM is back on node 1, the VMI UID and the boot time are unchanged after two migrations, and the tick file held 404 ticks with a longest gap of 0.15 seconds over both migrations.
-<!-- ev: migrate-back -->
+Look at the output. The VM is back on node 1, and the VMI UID and the boot time are unchanged after two migrations. The tick file held 404 ticks with a longest gap of 0.15 seconds over both migrations.
 
 ## Clean-up
 
@@ -236,8 +239,7 @@ sno-v5b-host2.sno-v5b.ibmcloud.private   Red Hat Enterprise Linux CoreOS 10.2.20
 Error from server (NotFound): namespaces "mig-demo" not found
 ```
 
-Look at the output. The node is on RHCOS 10.2 with kernel 6.12 again, the `worker` pool holds one updated machine and sets no stream, the pool `rhel9` is gone and the namespace is not found.
-<!-- ev: cleanup -->
+Look at the output. The node is on RHCOS 10.2 with kernel 6.12 again, and the `worker` pool holds one updated machine and sets no stream. The pool `rhel9` is gone and the namespace is not found.
 
 ## Next steps
 

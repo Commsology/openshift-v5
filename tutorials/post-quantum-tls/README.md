@@ -1,10 +1,9 @@
 # Check post-quantum TLS key exchange in OpenShift 5
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Check which TLS key exchange groups the OpenShift 5 API server and ingress offer, and show that ML-KEM is negotiated and classical clients still connect.
 
-Time: 10 minutes
+**Time:** 10 minutes
 
 By the end of this tutorial you will have:
 
@@ -66,7 +65,6 @@ curveSM2MLKEM768
 
 The output shows the version and a list that includes `X25519MLKEM768`. If the list is empty or the command fails, the binary is older than 3.5. An OpenSSL 3.3.2 binary rejects the group name when it is used in step 3.
 
-<!-- ev: openssl-version -->
 
 ## Step 2: Read the cluster's TLS security profiles
 
@@ -86,7 +84,6 @@ ingress minTLSVersion: VersionTLS12
 
 An empty profile type means the cluster has no profile set on the API server. The field description in the cluster's API says that when the profile is omitted the current default is the Intermediate profile. Both servers accept TLS 1.2 and later.
 
-<!-- ev: tls-profiles -->
 
 ## Step 3: Offer only a hybrid group to the API server
 
@@ -103,7 +100,6 @@ Negotiated TLS1.3 group: X25519MLKEM768
 
 The output shows `Protocol version: TLSv1.3` and `Negotiated TLS1.3 group: X25519MLKEM768`.
 
-<!-- ev: api-mlkem -->
 
 ## Step 4: Connect with a classical-only client
 
@@ -120,7 +116,6 @@ Peer Temp Key: X25519, 253 bits
 
 The connection completes. The output shows `Peer Temp Key: X25519`. The API server serves classical clients as well as hybrid ones.
 
-<!-- ev: api-classical -->
 
 ## Step 5: Offer the hybrid group to the ingress router
 
@@ -141,7 +136,6 @@ Negotiated TLS1.3 group: X25519MLKEM768
 
 The output shows `Negotiated TLS1.3 group: X25519MLKEM768` for both hosts.
 
-<!-- ev: ingress-mlkem -->
 
 ## Step 6: Try other groups
 
@@ -160,8 +154,6 @@ group MLKEM768
 
 The API server negotiated `SecP256r1MLKEM768`. It refused `MLKEM768` on its own with a `handshake failure` alert. Go's `crypto/tls` package lists `SecP256r1MLKEM768` among its default groups from Go 1.26 ([Go crypto/tls documentation](https://pkg.go.dev/crypto/tls#CurveID)).
 
-<!-- ev: api-other-groups -->
-<!-- ev: go-defaults -->
 
 ## Step 7: Read the groups the router offers
 
@@ -177,8 +169,6 @@ X25519MLKEM768:X25519:secp256r1:secp384r1
 
 The output lists `X25519MLKEM768`, `X25519`, `secp256r1` and `secp384r1`, in that order. These are the four groups that the Intermediate profile's field description in the cluster's API lists.
 
-<!-- ev: router-curves -->
-<!-- ev: profile-groups -->
 
 ## Next steps
 

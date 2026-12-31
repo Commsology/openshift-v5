@@ -1,10 +1,9 @@
 # Build a Hyper-V host on IBM Cloud VPC as a migration source
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
 Create one Windows Server Hyper-V host on an IBM Cloud VPC virtual server, with a running Ubuntu VM, ready for the Migration Toolkit for Virtualization.
 
-Time: 70 minutes
+**Time:** 70 minutes
 
 This is part 1 of 2. Part 2, [Migrate a Hyper-V VM to OpenShift Virtualization with MTV](README.md), migrates the VM that this page creates.
 
@@ -20,7 +19,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/host.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels were already there.
+Bold: created on this page. Grey: already there.
 
 1. The Hyper-V host `hyperv-mtv-host`, a Windows Server 2025 virtual server with the Hyper-V role and no floating IP (steps 1 to 3).
 2. The Ubuntu VM `ubuntu-src` with a known file (steps 4 and 5).
@@ -49,19 +48,26 @@ You need:
 - A private folder for the password and keys, named in `STATE_DIR`, for example `export STATE_DIR=$HOME/hyperv-mtv-state`.
 - Quota for one virtual server in eu-de-1.
 
-The host is a `bx3d-4x20` virtual server (4 vCPU, 20 GB) with a Windows Server 2025 image. It costs about USD 0.47 an hour at list price in eu-de: USD 0.26 for the server and USD 0.21 for the Windows licence, which bills per vCPU. That is about USD 11 a day, plus the boot volume, which is not included. The server bills until you delete it. Part 2 and the clean-up take under six hours, so plan for about USD 3.
+The host is a `bx3d-4x20` virtual server (4 vCPU, 20 GB) with a Windows Server 2025 image. It costs about USD 0.47 an hour at list price in eu-de: USD 0.26 for the server and USD 0.21 for the Windows licence, which bills per vCPU. That is about USD 11 a day, plus the boot volume, which is not included.
 
-Nested virtualization means Hyper-V runs inside a VPC virtual server, which already runs on a hypervisor. IBM documents nested virtualization on virtual servers as not supported ([IBM Cloud docs](https://cloud.ibm.com/docs/vpc?topic=vpc-troubleshoot-enable-nested-virtualization)), so use this host for a lab, not for production. It worked in testing: the Hyper-V role installed on a `bx3d-2x10` server and started a generation 2 VM, a `bx2-2x8` server exposed `/dev/kvm`, and an Ubuntu 24.04 guest booted and ran on a `bx3d-4x20` host.
+The server bills until you delete it. Part 2 and the clean-up take under six hours, so plan for about USD 3.
 
-<!-- ev: vsi-nested -->
-<!-- ev: ibm-nested-doc -->
-<!-- ev: price -->
+Nested virtualization means Hyper-V runs inside a VPC virtual server, which already runs on a hypervisor. IBM documents nested virtualization on virtual servers as not supported ([IBM Cloud docs](https://cloud.ibm.com/docs/vpc?topic=vpc-troubleshoot-enable-nested-virtualization)), so use this host for a lab, not for production. It worked in testing:
+
+- The Hyper-V role installed on a `bx3d-2x10` server and started a generation 2 VM.
+- A `bx2-2x8` server exposed `/dev/kvm`.
+- An Ubuntu 24.04 guest booted and ran on a `bx3d-4x20` host.
+
 
 Run the commands from `tutorials/mtv-hyperv/host`.
 
 ## Step 1: Create the host
 
-Run the provisioning script. It generates the Administrator password into `$STATE_DIR/admin.pass` and an RSA SSH key beside it, because VPC rejects ed25519 keys, and prints neither. It then creates the security group `hyperv-mtv-sg`, the subnet `hyperv-mtv-subnet` (10.243.20.0/24 in eu-de-1) in the VPC and the virtual server `hyperv-mtv-host` in the resource group that `provision.sh` names in its `VPC` and `RG` variables. Set both to the VPC that holds your cluster and its resource group before you run the script. The security group allows ports 22, 445, 3389 and 5986 from the cluster network 10.243.0.0/16 and from the VPN range. The server has no floating IP.
+Run the provisioning script. It generates the Administrator password into `$STATE_DIR/admin.pass` and an RSA SSH key beside it, because VPC rejects ed25519 keys, and prints neither.
+
+It then creates the security group `hyperv-mtv-sg`, the subnet `hyperv-mtv-subnet` (10.243.20.0/24 in eu-de-1) and the virtual server `hyperv-mtv-host`. All three go in the VPC and the resource group that `provision.sh` names in its `VPC` and `RG` variables. Set both to the VPC that holds your cluster and its resource group before you run the script.
+
+The security group allows ports 22, 445, 3389 and 5986 from the cluster network 10.243.0.0/16 and from the VPN range. The server has no floating IP.
 
 ```sh
 ./provision.sh
@@ -94,13 +100,19 @@ for i in $(seq 1 60); do hostssh 'hostname' && break; sleep 20; done
 hyperv-mtv-host
 ```
 
-Look at the output. The address is in 10.243.20.0/24 and the host name is printed. Check the route from your workstation with `nc -z -G 5 "$HYPERV_IP" 22`, which exits with `0` when port 22 answers. On macOS `-G` sets the connect timeout, because `nc` ignores `-w` for the connect. On Linux, use `-w 5`. If the check times out, your VPN does not reach the subnet.
+Look at the output. The address is in 10.243.20.0/24 and the host name is printed. Check the route from your workstation with `nc -z -G 5 "$HYPERV_IP" 22`, which exits with `0` when port 22 answers.
 
-Every `hostssh` call prints a `Permanently added` line and a three-line post-quantum key exchange warning from the SSH client on standard error. These warnings are expected, and the output blocks in this page do not show them.
+On macOS `-G` sets the connect timeout, because `nc` ignores `-w` for the connect. On Linux, use `-w 5`. If the check times out, your VPN does not reach the subnet.
+
+Every `hostssh` call prints a `Permanently added` line and a three-line post-quantum key exchange warning from the SSH client on standard error. These warnings are expected, and the output blocks do not show them.
 
 ## Step 3: Configure WinRM, SMB and Hyper-V
 
-Copy `configure-host.ps1` to the host and run it. The script turns on WinRM over HTTPS on port 5986 with Basic authentication. The image already has an HTTPS listener bound to a Cloudbase-Init certificate, so the script deletes that listener and creates one bound to a new certificate that names the host address. The script stops if either step fails. It also opens ports 5986 and 445, shares `C:\Hyper-V\Virtual Hard Disks` as `VMShare`, and installs the Hyper-V role. The host restarts at the end, so the SSH session ends. The script takes about 12.5 minutes, because installing the Hyper-V role is slow. The two `ServerAlive` options in `hostssh` make the session end promptly when the host restarts, and the command returns with exit code 0.
+Copy `configure-host.ps1` to the host and run it. The script turns on WinRM over HTTPS on port 5986 with Basic authentication.
+
+The image already has an HTTPS listener bound to a Cloudbase-Init certificate. The script therefore deletes that listener and creates one bound to a new certificate that names the host address. The script stops if either step fails.
+
+It also opens ports 5986 and 445, shares `C:\Hyper-V\Virtual Hard Disks` as `VMShare`, and installs the Hyper-V role. The host restarts at the end, so the SSH session ends. The script takes about 12.5 minutes, because installing the Hyper-V role is slow. The two `ServerAlive` options in `hostssh` make the session end promptly when the host restarts, and the command returns with exit code 0.
 
 ```sh
 scp -i "$STATE_DIR/key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null configure-host.ps1 Administrator@$HYPERV_IP:C:/configure-host.ps1
@@ -121,7 +133,16 @@ Look at the output. `InstallState` is `Installed`.
 
 ## Step 4: Build the guest seed and disk
 
-Build the cloud-init seed on your workstation and copy it to the host, with a separate SSH key for the guest. The seed gives the guest the address 192.168.100.10 and DHCP, creates the user `demo` with the guest key, installs the Hyper-V Key-Value Pair daemon (`linux-cloud-tools-virtual`, which provides `hv_kvp_daemon`) so that the host and MTV can read the guest's OS name and addresses, and, on first boot, writes a 64 MiB random file `payload.bin` and its checksum to the guest disk. Then run `create-guest.ps1` on the host in step 5. It downloads the generic Ubuntu 24.04 cloud image `noble-server-cloudimg-amd64.img` (a qcow2 file, about 621 MB) and `qemu-img` for Windows from cloudbase.it. Windows has no built-in qcow2 converter, so `qemu-img` converts the image to a dynamic VHDX in the shared folder. The script then resizes the VHDX to 30 GiB. The Azure build of the image is not used, because it reads only the Azure data source and ignores the seed.
+Build the cloud-init seed on your workstation and copy it to the host, with a separate SSH key for the guest. The seed does these things:
+
+- It gives the guest the address 192.168.100.10 and DHCP.
+- It creates the user `demo` with the guest key.
+- It installs the Hyper-V Key-Value Pair daemon (`linux-cloud-tools-virtual`, which provides `hv_kvp_daemon`), so that the host and MTV can read the guest's OS name and addresses.
+- On first boot, it writes a 64 MiB random file `payload.bin` and its checksum to the guest disk.
+
+Then run `create-guest.ps1` on the host in step 5.
+
+It downloads the generic Ubuntu 24.04 cloud image `noble-server-cloudimg-amd64.img` (a qcow2 file, about 621 MB) and `qemu-img` for Windows from cloudbase.it. Windows has no built-in qcow2 converter, so `qemu-img` converts the image to a dynamic VHDX in the shared folder. The script then resizes the VHDX to 30 GiB. The Azure build of the image is not used, because it reads only the Azure data source and ignores the seed.
 
 ```sh
 ./make-seed.sh
@@ -142,7 +163,7 @@ Look at the output. Both files are listed on the host.
 
 ## Step 5: Create and start the VM
 
-Run `create-guest.ps1`. It downloads and converts the image, then creates an internal virtual switch with NAT, because the VPC network drops frames from other MAC addresses, so an external switch does not work. It then creates the generation 2 VM `ubuntu-src` with 2 vCPU and 2 GiB, attaches the seed, turns on Key-Value Pair exchange and starts the VM.
+Run `create-guest.ps1`. It downloads and converts the image, then creates an internal virtual switch with NAT. The VPC network drops frames from other MAC addresses, so an external switch does not work. It then creates the generation 2 VM `ubuntu-src` with 2 vCPU and 2 GiB, attaches the seed, turns on Key-Value Pair exchange and starts the VM.
 
 ```sh
 hostssh 'powershell -ExecutionPolicy Bypass -File C:\create-guest.ps1'
@@ -199,7 +220,6 @@ hostssh 'ssh -i C:\guest -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL d
 
 The command prints the SHA-256 checksum and `payload.bin`. Note the checksum. The guest writes a random file at first boot, so the checksum differs on every build and your value will not match the example value in this step.
 
-<!-- ev: host-scripts -->
 
 ## Clean-up
 

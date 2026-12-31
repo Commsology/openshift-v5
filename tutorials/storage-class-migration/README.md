@@ -1,10 +1,9 @@
 # Migrate an OpenShift VM disk to IBM Cloud file storage
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Move the disk of a stopped OpenShift Virtualization 5.0 VM from LVM Storage to an IBM Cloud file share, and prove with a checksum that the data moved.
 
-Time: 1 hour
+**Time:** 1 hour
 
 This is part 2 of 2. Part 1, [Install the IBM Cloud File Storage CSI driver on OpenShift](file-csi.md), creates the `ibmc-vpc-file-vm` storage class that this page migrates to.
 
@@ -44,13 +43,12 @@ You need:
 - `ibmcloud` logged in with the `vpc-infrastructure` plugin, to check the share. `<RESOURCE_GROUP>` in the commands is the resource group in which part 1 made the driver create shares.
 - About 30 GiB free in the `lvms-vg1` thin pool. The copy needs a 32 GiB file share in IBM Cloud, which costs about USD 0.60 for 24 hours at list price, and the tutorial removes it within the hour.
 
-A running VM can change storage class only by live migration, and a live migration needs a second node. The cluster in this tutorial has one node, so this page migrates a stopped VM. For a stopped VM the migration controller creates a DataVolume that clones the source PVC into the target class, and then points the VM at the new PVC. In 5.0 the console plan wizard clears the option that keeps the original volumes, and Red Hat lists a known issue (CNV-98287): a `MultiNamespaceVirtualMachineStorageMigration` can report `Completed` before it copies any data, and then delete the source PVCs. This page uses the plan's `keepSource` setting and checks the copy itself.
+A running VM can change storage class only by live migration, and a live migration needs a second node. The cluster in this tutorial has one node, so this page migrates a stopped VM. For a stopped VM the migration controller creates a DataVolume that clones the source PVC into the target class, and then points the VM at the new PVC.
 
-<!-- ev: offline-path -->
-<!-- ev: known-issue -->
-<!-- ev: console-default -->
+In 5.0 the console plan wizard clears the option that keeps the original volumes. Red Hat also lists a known issue (CNV-98287): a `MultiNamespaceVirtualMachineStorageMigration` can report `Completed` before it copies any data, and then delete the source PVCs. This page uses the plan's `keepSource` setting and checks the copy itself.
 
-Run the commands from `tutorials/storage-class-migration`. Download the files for this tutorial from this page: [openshift-v5-storage-class-migration.tar.gz](../../openshift-v5-storage-class-migration.tar.gz). Unpack it and run the commands from the folder it makes.
+
+Run the commands from `tutorials/storage-class-migration`. The files are also in [openshift-v5-storage-class-migration.tar.gz](../../openshift-v5-storage-class-migration.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Create the VM
 
@@ -172,7 +170,9 @@ ID                                          Name                                
 r010-dac8962d-...   pvc-c8a2c640-a5c7-4694-8d58-61338648fea7   stable            eu-de-1   dp2       32         openshift-v5-rg   nfs4
 ```
 
-Look at the output. The volume `rootdisk` names `migrate-demo-root-file`. That PVC is `Bound`, `32Gi`, `RWX` and `ibmc-vpc-file-vm`: the migration rounds the size up for file storage. The PVC `migrate-demo-root` is still there with `lvms-vg1`. The share list shows one share of 32 GiB with profile `dp2` in `eu-de-1`.
+Look at the output. The volume `rootdisk` names `migrate-demo-root-file`. That PVC is `Bound`, `32Gi`, `RWX` and `ibmc-vpc-file-vm`: the migration rounds the size up for file storage.
+
+The PVC `migrate-demo-root` is still there with `lvms-vg1`. The share list shows one share of 32 GiB with profile `dp2` in `eu-de-1`.
 
 ## Step 7: Start the VM and compare the checksum
 

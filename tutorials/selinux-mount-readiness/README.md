@@ -1,10 +1,9 @@
 # Find SELinux mount conflicts before OpenShift 5.1
 
-<!-- evidence: executed where=sno-v5 date=2026-11-30 -->
 
 Trigger the SELinuxMount readiness alert on OpenShift 5.0 with two pods that share a volume, read its metric, then clear it with seLinuxChangePolicy.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/selinux-mount-readiness.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels are already there.
+Bold: created on this page. Grey: already there.
 
 1. The pods `pod-a` and `pod-b` share one volume. `pod-a` has the namespace level and `pod-b` requests `s0:c100,c200`.
 2. The stand-in `CSIDriver` with `seLinuxMount: true`, the `PersistentVolume` `selinux-standin-pv` and the claim `shared-data` give the pods a volume the check covers.
@@ -27,9 +26,10 @@ Bold labels are created on this page; grey labels are already there.
 
 ## What changes in 5.1
 
-In 5.0, a pod that uses a ReadWriteOnce or ReadWriteMany volume gets its SELinux label by recursive relabeling: the container runtime relabels every file on the volume when the pod starts. Red Hat targets 5.1 to mount these volumes with the `context` mount option instead, which sets the label once at mount time. Every pod that shares a volume then needs the same SELinux label and the same `seLinuxChangePolicy`, and a pod that differs "will not run and may get stuck at `ContainerCreating`" ([Red Hat runbook](https://github.com/openshift/runbooks/blob/master/alerts/cluster-storage-operator/SELinuxMountGAReadinessWorkloadsDetected.md)).
+In 5.0, a pod that uses a ReadWriteOnce or ReadWriteMany volume gets its SELinux label by recursive relabeling. The container runtime relabels every file on the volume when the pod starts.
 
-<!-- ev: change-5-1 -->
+Red Hat targets 5.1 to mount these volumes with the `context` mount option instead, which sets the label once at mount time. Every pod that shares a volume then needs the same SELinux label and the same `seLinuxChangePolicy`. A pod that differs "will not run and may get stuck at `ContainerCreating`" ([Red Hat runbook](https://github.com/openshift/runbooks/blob/master/alerts/cluster-storage-operator/SELinuxMountGAReadinessWorkloadsDetected.md)).
+
 
 ## Terms used in this page
 
@@ -46,7 +46,11 @@ You need:
 - `oc` logged in to your cluster as a cluster administrator.
 - A node that can pull `registry.access.redhat.com/ubi9/ubi-minimal` and `quay.io/containerdisks/fedora`.
 
-The conflict check applies only to volumes from a CSI driver whose `seLinuxMount` is `true`. A cluster whose drivers all show `false` or `<none>` in step 2 has no such driver, so Step 2 adds a stand-in driver object and a volume that uses it. The tutorial creates the namespace `selinux-demo`, the CSIDriver `selinux-standin.example.com` and the PersistentVolume `selinux-standin-pv`, and changes no existing object. Step 9 removes all three. Run the commands from `tutorials/selinux-mount-readiness`. Download the files for this tutorial from this page: [openshift-v5-selinux-mount-readiness.tar.gz](../../openshift-v5-selinux-mount-readiness.tar.gz). Unpack it and run the commands from the folder it makes.
+The conflict check applies only to volumes from a CSI driver whose `seLinuxMount` is `true`. A cluster whose drivers all show `false` or `<none>` in step 2 has no such driver, so Step 2 adds a stand-in driver object and a volume that uses it.
+
+The tutorial creates the namespace `selinux-demo`, the CSIDriver `selinux-standin.example.com` and the PersistentVolume `selinux-standin-pv`, and changes no existing object. Step 9 removes all three.
+
+Run the commands from `tutorials/selinux-mount-readiness`. The files are also in [openshift-v5-selinux-mount-readiness.tar.gz](../../openshift-v5-selinux-mount-readiness.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Check the alert rule and that nothing fires
 
@@ -67,7 +71,6 @@ SELinuxMountGAReadinessWorkloadsDetected floor(sum(selinux_warning_controller_se
 
 The first command prints the alert name, its expression and its `for` duration of `10m`. The two queries return an empty `result` list.
 
-<!-- ev: step1-rule -->
 
 ## Step 2: Check which drivers support the mount option, and add a stand-in
 
@@ -82,9 +85,10 @@ NAME         SELINUXMOUNT
 topolvm.io   false
 ```
 
-Look at the `SELINUXMOUNT` column. A value of `false` or `<none>` means the driver does not use the mount option. In the captured output the only driver, `topolvm.io`, shows `false`. With two pods of different SELinux levels on a volume from that driver, the conflict metric stayed empty for more than eight minutes, so the check does not cover that driver.
+Look at the `SELINUXMOUNT` column. A value of `false` or `<none>` means the driver does not use the mount option. In the captured output the only driver, `topolvm.io`, shows `false`.
 
-<!-- ev: step2-driver -->
+With two pods of different SELinux levels on a volume from that driver, the conflict metric stayed empty for more than eight minutes. So the check does not cover that driver.
+
 
 If no driver sets `seLinuxMount` to `true`, add a stand-in. The manifest creates a CSIDriver named `selinux-standin.example.com` with `seLinuxMount: true` and a 1 GiB PersistentVolume that uses it. No node plugin serves this driver, so no pod can mount the volume. The controller that raises the conflict reads the pod, claim, volume and CSIDriver objects and does not need a working driver.
 
@@ -101,11 +105,12 @@ selinux-standin.example.com   true
 topolvm.io                    false
 ```
 
-<!-- ev: step3-standin -->
 
 ## Step 3: Create two pods that share one volume
 
-Create the namespace and a claim for the stand-in volume. Then start `pod-a`, which takes the namespace's MCS level, and `pod-b`, which requests the level `s0:c100,c200`. `pod-b` uses a service account bound to the `privileged` SCC so that it may request a different level, and it sets `runAsUser: 1001` because the SCC the cluster picks does not assign a user ID and the image would otherwise run as root, which `runAsNonRoot` rejects.
+Create the namespace and a claim for the stand-in volume. Then start `pod-a`, which takes the namespace's MCS level, and `pod-b`, which requests the level `s0:c100,c200`.
+
+`pod-b` uses a service account bound to the `privileged` SCC so that it may request a different level. It also sets `runAsUser: 1001` because the SCC the cluster picks does not assign a user ID and the image would otherwise run as root, which `runAsNonRoot` rejects.
 
 ```sh
 oc apply -f manifests/01-namespace-volume.yaml
@@ -134,7 +139,6 @@ shared-data   Bound    selinux-standin-pv   1Gi        RWO            selinux-st
 
 Both pods are scheduled to the one node and stay in `ContainerCreating` because the stand-in driver cannot mount the volume.
 
-<!-- ev: step3-pods -->
 
 ## Step 4: Read the conflict metric and the pod events
 
@@ -152,9 +156,10 @@ LAST SEEN   TYPE     REASON                 OBJECT      MESSAGE
 63s         Normal   SELinuxLabelConflict   pod/pod-b   SELinuxLabel ":::s0:c100,c200" conflicts with pod pod-a that uses the same volume as this pod with SELinuxLabel ":::s0:c28,c27". If both pods land on the same node, only one of them may access the volume.
 ```
 
-The `...` marks labels left out here. Look at the `property` label, which names the conflicting field, and at `pod1_name`, `pod1_value`, `pod2_name` and `pod2_value`, which name the pods and their labels. The metric value is `1`. The series appeared within one minute of the pods starting. The namespace level differs from run to run: here it was `s0:c28,c27`.
+The `...` marks labels left out here. Look at the `property` label, which names the conflicting field, and at `pod1_name`, `pod1_value`, `pod2_name` and `pod2_value`, which name the pods and their labels. The metric value is `1`.
 
-<!-- ev: step4-metric -->
+The series appeared within one minute of the pods starting. The namespace level differs from run to run: here it was `s0:c28,c27`.
+
 
 ## Step 5: Watch the alert go to firing
 
@@ -174,11 +179,10 @@ Look at the `alertstate` label. It was `pending` one minute after the pods start
 {"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"ALERTS","alertname":"SELinuxMountGAReadinessWorkloadsDetected","alertstate":"firing","severity":"warning"},"value":[1796079917.134,"1"]}]}}
 ```
 
-<!-- ev: step5-alert -->
 
 ## Step 6: Check VM launcher pods
 
-A VM runs inside a launcher pod. Start a small VM from a container disk, wait until it is ready, then list each launcher pod's SELinux settings and the mode of each volume it uses, and query the metric for launcher pods.
+A VM runs inside a launcher pod. Start a small VM from a container disk and wait until it is ready. Then list each launcher pod's SELinux settings and the mode of each volume it uses, and query the metric for launcher pods.
 
 ```sh
 oc apply -f manifests/06-vm.yaml
@@ -199,11 +203,16 @@ selinux-demo/virt-launcher-selinux-vm-jczgn
 
 The launcher pod runs under the `kubevirt-controller` SCC and has no SELinux options and no `seLinuxChangePolicy`. The script lists no volumes because this VM boots from a container disk and has no claim. The query returns no series for the launcher pod. A launcher pod that mounts a file system volume shared with a pod of another label would show a series.
 
-<!-- ev: step6-launcher -->
 
 ## Step 7: Fix the pods with seLinuxChangePolicy
 
-Red Hat gives three fixes: the same label on every pod, `seLinuxChangePolicy: Recursive` on every pod that uses the volume, or the namespace label `storage.openshift.io/selinux-change-policy=Recursive` for pods created later ([runbook](https://github.com/openshift/runbooks/blob/master/alerts/cluster-storage-operator/SELinuxMountGAReadinessWorkloadsDetected.md)). This step uses the second. A pod's security context cannot change while it runs, so delete both pods and create them again with the setting.
+Red Hat gives three fixes ([runbook](https://github.com/openshift/runbooks/blob/master/alerts/cluster-storage-operator/SELinuxMountGAReadinessWorkloadsDetected.md)):
+
+1. The same label on every pod.
+2. `seLinuxChangePolicy: Recursive` on every pod that uses the volume.
+3. The namespace label `storage.openshift.io/selinux-change-policy=Recursive` for pods created later.
+
+This step uses the second. A pod's security context cannot change while it runs, so delete both pods and create them again with the setting.
 
 ```sh
 oc -n selinux-demo delete pod pod-a pod-b --wait
@@ -227,7 +236,6 @@ pod-b   Recursive
 
 Look at the `POLICY` column. Both pods show `Recursive`. `pod-b` still requests level `s0:c100,c200`.
 
-<!-- ev: step7-fix -->
 
 ## Step 8: Check that the metric and the alert clear
 
@@ -245,7 +253,6 @@ A pod with `seLinuxChangePolicy: Recursive` is not counted in conflicts, so the 
 
 Both queries return an empty `result` list. Here the alert had left the list 65 seconds after the pods were created again.
 
-<!-- ev: step8-clear -->
 
 ## Step 9: Clean up
 
@@ -266,7 +273,6 @@ Error from server (NotFound): namespaces "selinux-demo" not found
 
 The last command reports that the namespace is not found.
 
-<!-- ev: step9-cleanup -->
 
 ## Next steps
 

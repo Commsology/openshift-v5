@@ -1,10 +1,9 @@
 # Hot plug disks and swap ISOs in OpenShift Virtualization
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Add and remove a disk, insert, swap and eject a CD-ROM ISO, and pause the guest agent probe on a running OpenShift Virtualization 5.0 VM, with no restart.
 
-Time: 40 minutes
+**Time:** 40 minutes
 
 By the end of this tutorial you will have:
 
@@ -42,9 +41,8 @@ You need:
 
 The tutorial changes no cluster setting: declarative hot plug is on by default in 5.0, and the clean-up step removes only what the steps create. When `virtctl` opens an SSH connection it prints harmless warnings about post-quantum key exchange and about adding the VM to the list of known hosts; ignore them.
 
-<!-- ev: gate-default-on -->
 
-Run the commands from `tutorials/vm-disk-hotplug`. Download the files for this tutorial from this page: [openshift-v5-vm-disk-hotplug.tar.gz](../../openshift-v5-vm-disk-hotplug.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/vm-disk-hotplug`. The files are also in [openshift-v5-vm-disk-hotplug.tar.gz](../../openshift-v5-vm-disk-hotplug.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Check that declarative hot plug is on
 
@@ -78,7 +76,7 @@ virtualmachine.kubevirt.io/hotplug-vm created
 virtualmachine.kubevirt.io/hotplug-vm condition met
 ```
 
-Define a helper that runs one command in the guest, wait up to two minutes for the guest's SSH service, and then record the VMI UID and the guest boot time. Later steps compare against these two values.
+Define a helper that runs one command in the guest. Then wait up to two minutes for the guest's SSH service, and record the VMI UID and the guest boot time. Later steps compare against these two values.
 
 ```sh
 vmssh() { virtctl ssh -n hotplug-demo -i ~/.ssh/hotplug-demo -l cloud-user -t "-o IdentitiesOnly=yes" -t "-o StrictHostKeyChecking=no" -t "-o UserKnownHostsFile=/dev/null" -c "$1" vm/hotplug-vm; }
@@ -105,7 +103,9 @@ Look at the `lsblk` output. It lists the 30 GiB root disk `vda` with its four pa
 
 ## Step 3: Add a disk to the running VM
 
-Create a 1 GiB blank DataVolume. Then add it with a JSON patch that adds one entry to `disks` and one to `volumes`. The volume carries `hotpluggable: true`, and the disk is on the `scsi` bus. A VM has one `virtio-scsi` controller, while each `virtio` bus disk takes one of a limited number of PCIe slots. The `serial` field gives the guest a stable name for the disk.
+Create a 1 GiB blank DataVolume. Then add it with a JSON patch that adds one entry to `disks` and one to `volumes`. The volume carries `hotpluggable: true`, and the disk is on the `scsi` bus.
+
+A VM has one `virtio-scsi` controller, while each `virtio` bus disk takes one of a limited number of PCIe slots. The `serial` field gives the guest a stable name for the disk.
 
 ```sh
 oc apply -f 02-data-disk.yaml
@@ -134,7 +134,9 @@ extradisk sdb Ready
 rootdisk vda 
 ```
 
-Look at the output. The guest lists a 1 GiB disk named `sda` with the serial `extradisk`, and the VMI volume status shows `extradisk` with the target `sdb` and the phase `Ready`. The target is the name QEMU uses; the guest chose `sda`. Use the serial or the guest name in guest commands, never the target. The disk appeared in the guest within 3 to 8 seconds, and the VM did not restart.
+Look at the output. The guest lists a 1 GiB disk named `sda` with the serial `extradisk`, and the VMI volume status shows `extradisk` with the target `sdb` and the phase `Ready`. The target is the name QEMU uses; the guest chose `sda`.
+
+Use the serial or the guest name in guest commands, never the target. The disk appeared in the guest within 3 to 8 seconds, and the VM did not restart.
 
 ## Step 4: Use the disk and remove it
 
@@ -168,7 +170,9 @@ Look at the output. The guest no longer lists `extradisk`, which took about 1 se
 
 ## Step 5: Insert a CD-ROM ISO
 
-Import two ISO files into DataVolumes. Then insert the first by adding a `cdrom` volume. The volume name must match the name of the `cdrom` disk in the VM, and the DataVolume must have `hotpluggable: true`. The guest sees the media in the drive it already has. The drive reports the size of the DataVolume, 100M, and not the size of the ISO, so the ISO label identifies the media: the loop waits for the label `Core`.
+Import two ISO files into DataVolumes. Then insert the first by adding a `cdrom` volume. The volume name must match the name of the `cdrom` disk in the VM, and the DataVolume must have `hotpluggable: true`.
+
+The guest sees the media in the drive it already has. The drive reports the size of the DataVolume, 100M, and not the size of the ISO, so the ISO label identifies the media: the loop waits for the label `Core`.
 
 ```sh
 oc apply -f 05-isos.yaml
@@ -211,7 +215,9 @@ Look at the output. The label is `CorePure64` and the mount lists the files of t
 
 ## Step 7: Eject the ISO
 
-Unmount the ISO, then remove the `cdrom` volume. The empty tray stays in the VM. After the eject, `lsblk` still shows `sr0` at 100M, so `lsblk` does not show the eject. `blkid` finds no file system and exits with code 2, and reading the drive fails with `No medium found`.
+Unmount the ISO, then remove the `cdrom` volume. The empty tray stays in the VM. After the eject, `lsblk` still shows `sr0` at 100M, so `lsblk` does not show the eject.
+
+`blkid` finds no file system and exits with code 2, and reading the drive fails with `No medium found`.
 
 ```sh
 vmssh 'sudo umount /mnt/cdrom'
@@ -255,7 +261,6 @@ Look at the output. The two lines are identical, and the third command prints no
 
 During a guest update the guest agent can be down for a while. A `guestAgentPing` liveness probe then makes the kubelet restart the pod, which destroys the VM. Red Hat documents the annotation `kubevirt.io/pause-guest-agent-probes` on the VMI: while it is set, `virt-launcher` answers every `guestAgentPing` probe with success. The annotation affects only `guestAgentPing` probes, takes effect within seconds, stays until you remove it, and is not carried to a new VMI after a restart.
 
-<!-- ev: probe-pause-docs -->
 
 This VM has a readiness probe, which marks the VM `Unready` and never restarts it, so the demonstration is safe. Set the annotation, stop the guest agent as a guest update would, and read the VMI conditions after 30 seconds.
 
@@ -276,7 +281,9 @@ LiveMigratable=False
 StorageLiveMigratable=True
 ```
 
-Look at the conditions. While the agent is stopped the VMI has no `AgentConnected` condition at all, and `Ready` is still `True`. It stayed `True` for the 30 seconds. Now remove the annotation and read the conditions again. The probe resumes, the guest agent is still stopped, and `Ready` turned `False` within about 34 seconds. Start the agent, and `Ready` and `AgentConnected` return to `True`.
+Look at the conditions. While the agent is stopped the VMI has no `AgentConnected` condition at all, and `Ready` is still `True`. It stayed `True` for the 30 seconds.
+
+Now remove the annotation and read the conditions again. The probe resumes, the guest agent is still stopped, and `Ready` turned `False` within about 34 seconds. Start the agent, and `Ready` and `AgentConnected` return to `True`.
 
 ```sh
 oc annotate vmi hotplug-vm -n hotplug-demo kubevirt.io/pause-guest-agent-probes-

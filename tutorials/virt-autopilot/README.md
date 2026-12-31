@@ -1,10 +1,9 @@
 # Manage OpenShift Virtualization with the platform autopilot
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Read what the virt platform autopilot in OpenShift Virtualization 5.0 manages, remove a half-built logging stack, then turn one opt-in option on and off.
 
-Time: 1 hour
+**Time:** 1 hour
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/virt-autopilot.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The annotation `platform.kubevirt.io/enable-kubevirt-metrics-exporter` on `HyperConverged` switches the option on in step 6 and off in step 8.
 2. The daemon set `kubevirt-metrics-exporter` runs one pod on the node (steps 6 and 7).
@@ -47,7 +46,7 @@ The tutorial does not enable logging. Logging needs an S3 bucket and, on OpenShi
 
 Options that write `MachineConfig` objects are not part of this tutorial. A `MachineConfig` change drains and reboots the node unless a node disruption policy covers the change ([Red Hat](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/machine_configuration/machine-config-node-disruption.adoc)), and a single-node cluster has no other node.
 
-Run the commands from `tutorials/virt-autopilot`. Download the files for this tutorial from this page: [openshift-v5-virt-autopilot.tar.gz](../../openshift-v5-virt-autopilot.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/virt-autopilot`. The files are also in [openshift-v5-virt-autopilot.tar.gz](../../openshift-v5-virt-autopilot.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Read the autopilot's state
 
@@ -80,7 +79,11 @@ VirtPlatformAutopilotDependencyMissing warning Kubedescheduler
 ClusterLogForwarderNotReady error
 ```
 
-Look at the output. `platform.kubevirt.io/autopilot` is `true` and `platform.kubevirt.io/version` is `1.0.0`. Without any opt-in annotation, the autopilot manages the alert rules, the metrics service, the `autopilot-asset-health` dashboard, the `monitoring` UIPlugin and `MachineConfig` objects for swap and the `psi=1` kernel argument. The list also shows two objects that a failed `enable-logging` left: the `collector` service account and the `logging` UIPlugin. `managed.sh` does not list ClusterLogForwarders, so the next command prints the ClusterLogForwarder `instance` on its own. `alerts.sh` shows `ClusterLogForwarderNotReady` and a `VirtPlatformAutopilotDependencyMissing` warning for the Kube Descheduler Operator, which is not installed.
+Look at the output. `platform.kubevirt.io/autopilot` is `true` and `platform.kubevirt.io/version` is `1.0.0`. Without any opt-in annotation, the autopilot manages the alert rules, the metrics service, the `autopilot-asset-health` dashboard, the `monitoring` UIPlugin and `MachineConfig` objects for swap and the `psi=1` kernel argument. The list also shows two objects that a failed `enable-logging` left: the `collector` service account and the `logging` UIPlugin.
+
+`managed.sh` does not list ClusterLogForwarders, so the next command prints the ClusterLogForwarder `instance` on its own.
+
+`alerts.sh` shows `ClusterLogForwarderNotReady` and a `VirtPlatformAutopilotDependencyMissing` warning for the Kube Descheduler Operator, which is not installed.
 
 ## Step 2: List the options
 
@@ -133,7 +136,9 @@ kill $PF
   opt_in: platform.kubevirt.io/enable-vm-drain-shutdown-inhibitor=true
 ```
 
-Look at the output. Each `name` line is followed by its `opt_in` line. An `opt_in` line can hold two conditions separated by a comma: the Logging feature lists `enable-logging` and `enable-audit-logging`, and the CPU Manager feature also needs the KubeVirt `CPUManager` feature gate. The `sed` command drops the final `framework` block, which has its own `opt_in: null` line. Features with `opt_in: null` are on whenever `autopilot` is not `false`. The others start only when you set the annotation. The annotation `platform.kubevirt.io/autopilot=false` stops all reconciling ([upstream README](https://github.com/openshift-virtualization/virt-platform-autopilot/blob/main/README.md)).
+Look at the output. Each `name` line is followed by its `opt_in` line. An `opt_in` line can hold two conditions separated by a comma: the Logging feature lists `enable-logging` and `enable-audit-logging`, and the CPU Manager feature also needs the KubeVirt `CPUManager` feature gate.
+
+The `sed` command drops the final `framework` block, which has its own `opt_in: null` line. Features with `opt_in: null` are on whenever `autopilot` is not `false`. The others start only when you set the annotation. The annotation `platform.kubevirt.io/autopilot=false` stops all reconciling ([upstream README](https://github.com/openshift-virtualization/virt-platform-autopilot/blob/main/README.md)).
 
 ## Step 3: Check what the autopilot may do
 
@@ -150,9 +155,10 @@ create machineconfigurations.operator.openshift.io                   no
 create machineconfigs.machineconfiguration.openshift.io              yes
 create daemonsets.apps -n openshift-cnv                              yes
 ```
-<!-- ev: rbac-gap -->
 
-Look at the output. The autopilot may create `MachineConfig` objects and daemon sets, and may not bind the logging collector role, create subscriptions, or change the node disruption policy. The missing `bind` right is why the ClusterLogForwarder reports `ClusterRoleMissing`. The upstream project has a `bind` allowlist for the four collector roles ([upstream logging guide](https://github.com/openshift-virtualization/virt-platform-autopilot/blob/main/docs/logging.md)); the 5.0.0 build does not have it. The missing subscription right matches Red Hat's statement that the autopilot does not install optional components.
+Look at the output. The autopilot may create `MachineConfig` objects and daemon sets, and may not bind the logging collector role, create subscriptions, or change the node disruption policy. The missing `bind` right is why the ClusterLogForwarder reports `ClusterRoleMissing`.
+
+The upstream project has a `bind` allowlist for the four collector roles ([upstream logging guide](https://github.com/openshift-virtualization/virt-platform-autopilot/blob/main/docs/logging.md)); the 5.0.0 build does not have it. The missing subscription right matches Red Hat's statement that the autopilot does not install optional components.
 
 ## Step 4: See the leftover logging stack
 
@@ -178,7 +184,6 @@ Available=False
 NAME                                            TYPE                DATA   AGE
 secret/cluster-logging-operator-metrics-certs   kubernetes.io/tls   2      21h
 ```
-<!-- ev: leftover-state -->
 
 Look at the output. Three subscriptions exist: `cluster-logging`, `loki-operator` and `cluster-observability-operator`. The ClusterLogForwarder is `Ready=False`, and the `logging` UIPlugin is `Degraded` because the LokiStack `logging-loki` does not exist. No LokiStack and no `logging-loki-storage` secret exist.
 
@@ -232,7 +237,11 @@ VirtPlatformAutopilotDependencyMissing warning Kubedescheduler
 ClusterLogForwarderNotReady error
 ```
 
-Look at the output. The two `oc wait` commands print nothing, because the deployments were already gone. Both namespaces were deleted within 7 seconds. The Cluster Observability Operator cluster service version is in phase `Succeeded` and the `monitoring` UIPlugin remains. `ClusterLogForwarderNotReady` was still firing right after the deletes, because the alert lags; it cleared within about 4 minutes. The autopilot pod crashed and restarted while the CRDs were deleted, so `VirtPlatformAutopilotDependencyMissing` disappeared for a while and came back. Run `sh alerts.sh` again after a few minutes.
+Look at the output. The two `oc wait` commands print nothing, because the deployments were already gone. Both namespaces were deleted within 7 seconds.
+
+The Cluster Observability Operator cluster service version is in phase `Succeeded` and the `monitoring` UIPlugin remains.
+
+`ClusterLogForwarderNotReady` was still firing right after the deletes, because the alert lags; it cleared within about 4 minutes. The autopilot pod crashed and restarted while the CRDs were deleted, so `VirtPlatformAutopilotDependencyMissing` disappeared for a while and came back. Run `sh alerts.sh` again after a few minutes.
 
 ## Step 6: Turn on the metrics exporter
 
@@ -276,7 +285,18 @@ NAME                        AGE
 kubevirt-metrics-exporter   14s
 ```
 
-Look at the output. Lines that start with `>` are the objects the option created: a namespace, a service account, two cluster roles with two cluster role bindings, an SCC, a daemon set, a service, a service monitor, an alert rule, a Perses datasource and one Perses dashboard. The daemon set runs one pod on the node. The pod started 3 seconds after the annotation was set and was ready in about 20 seconds. No `MachineConfig` was created and the node did not reboot.
+Look at the output. Lines that start with `>` are the objects the option created:
+
+- a namespace and a service account
+- two cluster roles with two cluster role bindings
+- an SCC and a daemon set
+- a service and a service monitor
+- an alert rule
+- a Perses datasource and one Perses dashboard
+
+The daemon set runs one pod on the node.
+
+The pod started 3 seconds after the annotation was set and was ready in about 20 seconds. No `MachineConfig` was created and the node did not reboot.
 
 ## Step 7: Read the exporter's status
 
@@ -297,7 +317,9 @@ LAST SEEN   TYPE      REASON         OBJECT                                   ME
 26m         Warning   ReconcileHCO   hyperconverged/kubevirt-hyperconverged   Not all the operators are ready
 ```
 
-Look at the output. The pod is `Running` and ready. An `ApplyFailed` event appeared about 30 seconds after the annotation was set: the binding `kubevirt-metrics-exporter-scc` was "not found" when the autopilot applied it. The failure was transient, and the binding existed afterwards. `alerts.sh` printed no `VirtPlatformAutopilotSyncFailed` alert. After the autopilot restart in step 5, the descheduler dependency warning does not always show.
+Look at the output. The pod is `Running` and ready. An `ApplyFailed` event appeared about 30 seconds after the annotation was set: the binding `kubevirt-metrics-exporter-scc` was "not found" when the autopilot applied it.
+
+The failure was transient, and the binding existed afterwards. `alerts.sh` printed no `VirtPlatformAutopilotSyncFailed` alert. After the autopilot restart in step 5, the descheduler dependency warning does not always show.
 
 ## Step 8: Turn the exporter off
 
@@ -319,13 +341,12 @@ No object was removed
 NAME                        DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR                     AGE
 kubevirt-metrics-exporter   1         1         1       1            1           node-role.kubernetes.io/worker=   80s
 ```
-<!-- ev: off-keeps-objects -->
 
 Look at the output. The annotation is gone from `HyperConverged`, the message `No object was removed` appears, and the daemon set still exists. The autopilot stops managing a feature when you turn it off; it does not delete what the feature created ([upstream README](https://github.com/openshift-virtualization/virt-platform-autopilot/blob/main/README.md)). The failed `enable-logging` left its objects in the same way.
 
 ## Step 9: Remove the exporter objects
 
-Delete the namespace, which removes the daemon set, service, service monitor, alert rule, datasource and dashboard, then the five cluster-wide objects (two cluster role bindings, two cluster roles and the SCC). Compare the result with the state saved in step 6.
+Delete the namespace, which removes the daemon set, service, service monitor, alert rule, datasource and dashboard. Then delete the five cluster-wide objects (two cluster role bindings, two cluster roles and the SCC). Compare the result with the state saved in step 6.
 
 ```sh
 oc delete namespace kubevirt-metrics-exporter --wait=true

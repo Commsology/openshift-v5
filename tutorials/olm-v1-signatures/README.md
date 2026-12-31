@@ -1,10 +1,9 @@
 # Require signed operator images with OLM v1 in OpenShift 5
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Require a valid sigstore signature on an operator's images before OLM v1 installs it in OpenShift 5.0, see an install refused, then see it succeed.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
 No step in this tutorial reboots the node. Steps 3 and 5 change a cluster-wide image policy, which makes the Machine Config Operator rewrite two files on the node and reload CRI-O. The tutorial checks that the node's boot ID does not change.
 
@@ -22,7 +21,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/olm-v1-signatures.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels are already there.
+Bold: created on this page. Grey: already there.
 
 1. The `ClusterImagePolicy` `olmv1-demo` requires a sigstore signature for the bundle and operator repositories.
 2. The `ClusterExtension` `node-maintenance` asks OLM v1 to install Node Maintenance Operator.
@@ -55,11 +54,13 @@ Run the commands from this folder, `tutorials/olm-v1-signatures`, in one termina
 
 ## Where OLM v1 checks signatures
 
-OLM v1 checks signatures itself, inside two of its own controllers, not through a webhook or through CRI-O. `operator-controller` pulls the bundle image of each `ClusterExtension`, and `catalogd` pulls each catalog image. Both pull with the containers/image library and load the policy from `/etc/containers/policy.json` on the node, which each pod mounts from the host. If that file cannot be loaded, the controllers accept every image. <!-- ev: olm-pull-policy -->
+OLM v1 checks signatures itself, inside two of its own controllers, not through a webhook or through CRI-O.
 
-The Machine Config Operator writes that file from `ClusterImagePolicy` resources. CRI-O reads the same file when it pulls the operator's own image for a pod. A `ClusterImagePolicy` therefore governs both the bundle (checked by OLM v1) and the operator image (checked by CRI-O). <!-- ev: mco-writes-policy -->
+`operator-controller` pulls the bundle image of each `ClusterExtension`, and `catalogd` pulls each catalog image. Both pull with the containers/image library and load the policy from `/etc/containers/policy.json` on the node, which each pod mounts from the host. If that file cannot be loaded, the controllers accept every image. 
 
-A namespaced `ImagePolicy` is written to `/etc/crio/policies/<namespace>.json`. CRI-O reads that file for pods in the namespace. OLM v1 does not read it, so only a `ClusterImagePolicy` changes what OLM v1 accepts. <!-- ev: imagepolicy-not-olm -->
+The Machine Config Operator writes that file from `ClusterImagePolicy` resources. CRI-O reads the same file when it pulls the operator's own image for a pod. A `ClusterImagePolicy` therefore governs both the bundle (checked by OLM v1) and the operator image (checked by CRI-O). 
+
+A namespaced `ImagePolicy` is written to `/etc/crio/policies/<namespace>.json`. CRI-O reads that file for pods in the namespace. OLM v1 does not read it, so only a `ClusterImagePolicy` changes what OLM v1 accepts. 
 
 ## Step 1: Look at the catalogs and the default policy
 
@@ -86,7 +87,9 @@ openshift   21h
 /etc/containers
 ```
 
-Look at the output. Three catalogs are `SERVING`, and no `ClusterExtension` exists. One `ClusterImagePolicy`, `openshift`, exists. The node's `default` rule is `insecureAcceptAnything`, and the only scopes with a signature rule are three `quay.io/openshift-release-dev` repositories. No `registry.redhat.io` repository has a rule, so the default policy does not require a signature on operator bundles or operator images. The last command shows that the operator-controller pod mounts `/etc/containers` from the node. <!-- ev: default-policy -->
+Look at the output. Three catalogs are `SERVING`, and no `ClusterExtension` exists. One `ClusterImagePolicy`, `openshift`, exists.
+
+The node's `default` rule is `insecureAcceptAnything`, and the only scopes with a signature rule are three `quay.io/openshift-release-dev` repositories. No `registry.redhat.io` repository has a rule, so the default policy does not require a signature on operator bundles or operator images. The last command shows that the operator-controller pod mounts `/etc/containers` from the node. 
 
 ## Step 2: Find the operator and its image repositories
 
@@ -105,11 +108,13 @@ registry.redhat.io/workload-availability/node-maintenance-operator-bundle
 registry.redhat.io/workload-availability/node-maintenance-rhel9-operator
 ```
 
-Look at the output. The channel `stable` has a latest entry, and two repositories are listed: `node-maintenance-operator-bundle` is the bundle image, and `node-maintenance-rhel9-operator` is the operator image. `01-policy.yaml` names both as scopes. <!-- ev: catalog-images -->
+Look at the output. The channel `stable` has a latest entry, and two repositories are listed: `node-maintenance-operator-bundle` is the bundle image, and `node-maintenance-rhel9-operator` is the operator image. `01-policy.yaml` names both as scopes. 
 
 ## Step 3: Require a signature that no image has
 
-Create a `ClusterImagePolicy` for the two repositories with a public key that signed nothing. The command makes a new P-256 key pair, keeps only the public half in `POLICY_KEY`, and discards the private half. `MatchRepository` accepts a signature whose image identity is in the same repository as the pulled image, whatever its tag. Red Hat's signatures name the image as `registry.redhat.io/<repository>:<tag>`, while the bundle is pulled by digest, so the default `MatchRepoDigestOrExact` does not fit. A `RemapIdentity` to `registry.access.redhat.com` is rejected for these images. <!-- ev: match-repository -->
+Create a `ClusterImagePolicy` for the two repositories with a public key that signed nothing. The command makes a new P-256 key pair, keeps only the public half in `POLICY_KEY`, and discards the private half.
+
+`MatchRepository` accepts a signature whose image identity is in the same repository as the pulled image, whatever its tag. Red Hat's signatures name the image as `registry.redhat.io/<repository>:<tag>`, while the bundle is pulled by digest, so the default `MatchRepoDigestOrExact` does not fit. A `RemapIdentity` to `registry.access.redhat.com` is rejected for these images. 
 
 Record the node's boot ID first, then apply the policy and wait until the node file holds it. While the `until` loop waits, each check that does not yet find the policy prints `error: non-zero exit code from debug container`; that is expected.
 
@@ -136,7 +141,7 @@ NAME     CONFIG                                             UPDATED   UPDATING  
 master   rendered-master-5df716aba63f24b4341a24b408c5cc37   True      False      False      1              1                   1                     0                      21h
 ```
 
-Look at the output. The bundle repository now has a `sigstoreSigned` rule with the signed identity `matchRepository`, and `sigstore-registries.yaml` has `use-sigstore-attachments: true` for it. The pool `master` shows `UPDATED` as `True` and `UPDATING` as `False`, and the two boot IDs are the same, so the node did not reboot. The Machine Config Operator treats changes to `policy.json` and `registries.d` as a CRI-O reload, with no drain and no reboot. <!-- ev: policy-no-reboot -->
+Look at the output. The bundle repository now has a `sigstoreSigned` rule with the signed identity `matchRepository`, and `sigstore-registries.yaml` has `use-sigstore-attachments: true` for it. The pool `master` shows `UPDATED` as `True` and `UPDATING` as `False`, and the two boot IDs are the same, so the node did not reboot. The Machine Config Operator treats changes to `policy.json` and `registries.d` as a CRI-O reload, with no drain and no reboot. 
 
 ## Step 4: Install the operator and see the refusal
 
@@ -165,7 +170,7 @@ No resources found in openshift-workload-availability namespace.
 No resources found in openshift-workload-availability namespace.
 ```
 
-Look at the conditions. `Progressing` is `True` with the reason `Retrying`, and its message names the bundle `node-maintenance-operator.v5.8.0` and says `Source image rejected: None of the signatures were accepted`. The bundle has five signatures, and each fails with `cryptographic signature verification failed`. `Installed` is `False` with the reason `Failed`, and the namespace has no deployment or event. The `ClusterExtension` stays in this state, and the controller retries with a growing delay. <!-- ev: refusal-status -->
+Look at the conditions. `Progressing` is `True` with the reason `Retrying`, and its message names the bundle `node-maintenance-operator.v5.8.0` and says `Source image rejected: None of the signatures were accepted`. The bundle has five signatures, and each fails with `cryptographic signature verification failed`. `Installed` is `False` with the reason `Failed`, and the namespace has no deployment or event. The `ClusterExtension` stays in this state, and the controller retries with a growing delay. 
 
 ## Step 5: Change the key to Red Hat's and install
 
@@ -197,7 +202,7 @@ NAME                                                           READY   STATUS   
 node-maintenance-operator-controller-manager-8f66bb869-9gn9x   1/1     Running   0          11s
 ```
 
-Look at the output. The `ClusterExtension` shows `INSTALLED BUNDLE` as `node-maintenance-operator.v5.8.0` and `INSTALLED` as `True`, the deployment becomes `Available`, and the operator pod is `Running`. `PROGRESSING` also shows `True`. The extension reaches `Installed` a few seconds after it is created, and the pod took between 10 seconds and a minute more to start. The bundle repository is the one OLM v1 refused in step 4, so the key is what changed the result. <!-- ev: pass-install -->
+Look at the output. The `ClusterExtension` shows `INSTALLED BUNDLE` as `node-maintenance-operator.v5.8.0` and `INSTALLED` as `True`, the deployment becomes `Available`, and the operator pod is `Running`. `PROGRESSING` also shows `True`. The extension reaches `Installed` a few seconds after it is created, and the pod took between 10 seconds and a minute more to start. The bundle repository is the one OLM v1 refused in step 4, so the key is what changed the result. 
 
 ## Step 6: Check the installed bundle and the policy on the node
 
@@ -216,7 +221,9 @@ oc get node $NODE -o jsonpath='{.status.nodeInfo.bootID}{"\n"}'; echo "$BOOT_ID"
 0650b4af-2ec6-443c-b2da-a3799c70254d
 ```
 
-Look at the output. The status names the installed bundle and its version. The node's policy lists the two `registry.redhat.io` scopes from `01-policy.yaml`. The boot IDs are still the same. CRI-O at its default log level does not log its policy decisions, so its journal does not show the operator image check. <!-- ev: bundle-status -->
+Look at the output. The status names the installed bundle and its version. The node's policy lists the two `registry.redhat.io` scopes from `01-policy.yaml`.
+
+The boot IDs are still the same. CRI-O at its default log level does not log its policy decisions, so its journal does not show the operator image check. 
 
 ## Clean-up
 
@@ -249,11 +256,11 @@ openshift   21h
 0650b4af-2ec6-443c-b2da-a3799c70254d
 ```
 
-Look at the output. No `ClusterExtension` remains, the namespace is not found, only the `openshift` policy remains, the count of `medik8s` definitions is `0`, and the boot IDs match. Deleting a `ClusterExtension` removes the operator's resources and its custom resource definitions. <!-- ev: cleanup -->
+Look at the output. No `ClusterExtension` remains, the namespace is not found, only the `openshift` policy remains, the count of `medik8s` definitions is `0`, and the boot IDs match. Deleting a `ClusterExtension` removes the operator's resources and its custom resource definitions. 
 
 ## Next steps
 
-- Sign your own images and verify them: the [sigstore section of the OpenShift 5.0 documentation](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/nodes/nodes-sigstore-using.adoc) covers public key, bring-your-own-PKI and Fulcio roots of trust.
+- Sign your own images and verify them. Public key, bring-your-own-PKI and Fulcio roots of trust are covered in the [sigstore section of the OpenShift 5.0 documentation](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/nodes/nodes-sigstore-using.adoc).
 - Mirror signatures with images for a disconnected cluster: [About signature mirroring](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/oc-mirror-signature-mirroring.adoc) says that oc-mirror plugin v2 mirrors signatures automatically.
 - Read how the controllers pull images: [`pull.go` in operator-controller](https://github.com/operator-framework/operator-controller/blob/main/internal/shared/util/image/pull.go).
 

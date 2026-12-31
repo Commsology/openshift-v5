@@ -1,10 +1,9 @@
 # Pin an HAProxy version on an OpenShift 5.0 router
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
 Run a second OpenShift 5.0 Ingress Controller on HAProxy 2.8 next to the default one on 3.2, compare their replies to the same route, then switch versions.
 
-Time: 40 minutes
+**Time:** 40 minutes
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/ingress-haproxy-version.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels are already there.
+Bold: created on this page. Grey: already there.
 
 1. The second Ingress Controller `haproxy-demo` runs `router-haproxy-demo` on node ports 8080, 8443 and 1937.
 2. The route `web` carries the label `ingress-shard: haproxy-demo`, so both routers admit it.
@@ -43,10 +42,9 @@ You need:
 
 The tutorial runs on a bare metal cluster with platform `None`, which has no cloud load balancer. The default Ingress Controller uses the `HostNetwork` publishing type on ports 80, 443 and 1936. The second Ingress Controller uses `HostNetwork` on ports 8080, 8443 and 1937, because the first holds the standard ports. The documentation for the field says these ports must not coincide with the cluster's NodePort range.
 
-<!-- ev: default-untouched -->
 The default Ingress Controller has no route selector, so it also admits routes that carry the shard label. The demo route is therefore served by both Ingress Controllers, one on HAProxy 3.2 and one on 2.8. That is what lets one request set meet both versions.
 
-Run the commands from `tutorials/ingress-haproxy-version`. Download the files for this tutorial from this page: [openshift-v5-ingress-haproxy-version.tar.gz](../../openshift-v5-ingress-haproxy-version.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/ingress-haproxy-version`. The files are also in [openshift-v5-ingress-haproxy-version.tar.gz](../../openshift-v5-ingress-haproxy-version.tar.gz): unpack it and run from its folder.
 
 `manifests/01-app.yaml`, `manifests/02-ingresscontroller.yaml` and `scripts/probe.sh` use a host name under the domain `shard.<CLUSTER_DOMAIN>`. `<CLUSTER_DOMAIN>` is your cluster's base domain, the part of the API address after `api.`. Replace it in those three files before step 3.
 
@@ -66,10 +64,8 @@ oc get ingresscontroller default -n openshift-ingress-operator -o jsonpath='{.sp
 
 ```
 
-<!-- ev: haproxy-field-default -->
 The first field of the first line is empty and the last line is empty. Both are expected. An empty `spec.haproxyVersion` means the release default, which is HAProxy 3.2 in OpenShift 5.0, and the effective version is `3.2`. An empty `routeSelector` line means the default Ingress Controller admits every route.
 
-<!-- ev: ga-status -->
 The `spec.haproxyVersion` field takes the values `2.8` and `3.2`. It is generally available in OpenShift 5.0. [Red Hat: OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#ocp-release-notes-networking_release-notes)
 
 ## Step 2: Check that the node ports are free
@@ -127,11 +123,9 @@ deployment "router-haproxy-demo" successfully rolled out
 2.8|2.8
 ```
 
-<!-- ev: effective-version -->
 The `spec.haproxyVersion` field is `2.8` and the `effectiveHAProxyVersion` status is `2.8`.
 
-<!-- ev: shard-hostnetwork -->
-The manifest sets `domain` to `shard.<CLUSTER_DOMAIN>`, which is outside the cluster's apps domain `apps.<CLUSTER_DOMAIN>`. <!-- ev: domain-outside-base -->The Operator accepted it. The router publishes on `HostNetwork` ports 8080, 8443 and 1937.
+The manifest sets `domain` to `shard.<CLUSTER_DOMAIN>`, which is outside the cluster's apps domain `apps.<CLUSTER_DOMAIN>`. The Operator accepted it. The router publishes on `HostNetwork` ports 8080, 8443 and 1937.
 
 ## Step 5: Confirm the version inside each router pod
 
@@ -154,12 +148,18 @@ default admitted=True
 haproxy-demo admitted=True
 ```
 
-The output is trimmed to the version and status lines. <!-- ev: binary-versions -->
+The output is trimmed to the version and status lines. 
 The default router runs HAProxy 3.2.22 and the `haproxy-demo` router runs 2.8.27. Both routers have admitted the route.
 
 ## Step 6: Send the same requests to both versions
 
-The script sends three requests to the demo route: a normal request, a request with a 40,000-character URI, and a request with a 40,000-character header. It starts a new `oc port-forward` to the router pod for each request, waits until the local port answers, sends the request and stops the forward. It prints the HTTP status of each.
+The script sends three requests to the demo route:
+
+- a normal request
+- a request with a 40,000-character URI
+- a request with a 40,000-character header
+
+It starts a new `oc port-forward` to the router pod for each request, waits until the local port answers, sends the request and stops the forward. It prints the HTTP status of each.
 
 ```sh
 ./scripts/probe.sh openshift-ingress router-default 80
@@ -175,10 +175,10 @@ oversized URI:     400
 oversized header:  400
 ```
 
-Red Hat's 5.0 release notes say HAProxy 3.2 returns HTTP 414 for a request that exceeds the URI size limit and HTTP 431 for one that exceeds the header size limit, where the earlier behaviour was HTTP 400. [Red Hat: OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#ocp-release-notes-networking_release-notes) <!-- ev: status-codes -->
+Red Hat's 5.0 release notes say HAProxy 3.2 returns HTTP 414 for a request that exceeds the URI size limit. They say it returns HTTP 431 for one that exceeds the header size limit, and that the earlier behaviour was HTTP 400. [Red Hat: OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#ocp-release-notes-networking_release-notes) 
 The default router (3.2) returns 414 and 431. The `haproxy-demo` router (2.8) returns 400 for both. The normal request returns 200 on both.
 
-An application that tests for 400 on oversized requests, or a gateway in front of a VM web service that maps status codes, sees this change when the router moves to 3.2.
+When the router moves to 3.2, an application that tests for 400 on oversized requests sees this change. So does a gateway in front of a VM web service that maps status codes.
 
 ## Step 7: Switch the second Ingress Controller to 3.2
 
@@ -245,7 +245,6 @@ NAME      AGE
 default   2d1h
 ```
 
-<!-- ev: default-untouched -->
 Only `default` remains, and the console still answers with HTTP 200.
 
 To keep HAProxy 2.8 across an update from OpenShift 4.22 to 5.0, Red Hat's procedure is to set `spec.haproxyVersion` to `2.8` on each Ingress Controller before the update. A version that the target release does not support blocks the update through a preflight check. [Red Hat: HAProxy version changes before a cluster update](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/updating_clusters/#update-preparing-haproxy-version_updating-cluster-prepare) The field also exists from OpenShift 4.22.11. [Red Hat: OpenShift 5.0 release notes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html/release_notes/ocp-5-0-release-notes#ocp-release-notes-networking_release-notes)

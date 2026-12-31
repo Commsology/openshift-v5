@@ -1,10 +1,9 @@
 # Run more VMs on a node with swap in OpenShift Virtualization
 
-<!-- evidence: executed where=sno-v5b date=2026-11-14 -->
 
 Provision swap on an OpenShift Virtualization 5.0 worker node, set a 150 percent memory overcommit, then count how many more VMs fit and how much swap they use.
 
-Time: 90 minutes
+**Time:** 90 minutes
 
 By the end of this tutorial you will have:
 
@@ -88,11 +87,12 @@ memorySwap:
 ```
 
 Look at the output. The node has 253239548 KiB (241.5 GiB) of allocatable memory and no swap. The kubelet file `90-swap.conf` already sets `failSwapOn: false` and `swapBehavior: LimitedSwap`, because virt-platform-autopilot manages a `MachineConfig` named `90-worker-swap-online`. The overcommit is 100, so the guest sees the memory that its pod requests.
-<!-- ev: baseline -->
 
 ## Step 2: Count the VMs that fit with no overcommit
 
-Create twelve VMs of 32 GiB, all pinned to the node. Each VM sets its memory with `spec.domain.memory.guest`, which Red Hat's page requires for overcommit. Wait 150 seconds, count the launcher pods by phase, read the QoS class and memory request of a running pod, and read the scheduler message of a pod that does not fit. Then delete the VMs.
+Create twelve VMs of 32 GiB, all pinned to the node. Each VM sets its memory with `spec.domain.memory.guest`, which Red Hat's page requires for overcommit.
+
+Wait 150 seconds and count the launcher pods by phase. Then read the QoS class and memory request of a running pod, and read the scheduler message of a pod that does not fit. Then delete the VMs.
 
 ```sh
 ssh-keygen -q -t ed25519 -N '' -f "$DS_DIR/dens-demo"
@@ -140,13 +140,16 @@ virtualmachine.kubevirt.io "dens-12" deleted from dens-demo namespace
 ```
 
 Look at the output. 7 of the 12 pods run and 5 stay `Pending`. Each pod requests 33036Mi: 32768Mi for the guest and 268Mi of overhead. The scheduler message for the others is `Insufficient memory`. The pod has the QoS class `Burstable`.
-<!-- ev: density-100 -->
 
 ## Step 3: Provision a swap file
 
-The manifest `manifests/01-swap-machineconfig.yaml` is Red Hat's file-based swap example with `SWAP_SIZE_MB=130000`. It adds two units to every node of the `worker` pool: one creates a 130000 MB file at `/var/tmp/swapfile`, formats it and enables it, and the other enables it on each later boot. 130000 MB is about 50 percent of the node's 257644 MiB of memory, close to the swap that Red Hat's formula gives for a 150 percent overcommit. [Swap space requirements](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/virtualization/index#virt-swap-space-requirements_virt-configuring-higher-vm-workload-density) Applying it makes the pool drain and reboot the node.
+The manifest `manifests/01-swap-machineconfig.yaml` is Red Hat's file-based swap example with `SWAP_SIZE_MB=130000`. It adds two units to every node of the `worker` pool. One creates a 130000 MB file at `/var/tmp/swapfile`, formats it and enables it. The other enables it on each later boot.
 
-The first `oc wait` waits for the pool to start the update. The second waits for it to finish. A node that comes back with a different address asks for a new kubelet serving certificate; until a person approves the request, `oc debug` and `oc exec` on that node fail with a certificate error. The approve command clears any pending request.
+130000 MB is about 50 percent of the node's 257644 MiB of memory, close to the swap that Red Hat's formula gives for a 150 percent overcommit. [Swap space requirements](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/html-single/virtualization/index#virt-swap-space-requirements_virt-configuring-higher-vm-workload-density) Applying it makes the pool drain and reboot the node.
+
+The first `oc wait` waits for the pool to start the update. The second waits for it to finish.
+
+A node that comes back with a different address asks for a new kubelet serving certificate. Until a person approves the request, `oc debug` and `oc exec` on that node fail with a certificate error. The approve command clears any pending request.
 
 ```sh
 oc apply -f manifests/01-swap-machineconfig.yaml
@@ -177,7 +180,6 @@ NAME              TYPE SIZE USED PRIO
 ```
 
 Look at the output. The pool is `Updated` and the node is `Ready`. The node shows 129999 MiB of swap on `/var/tmp/swapfile`, none of it used.
-<!-- ev: swap-provisioned -->
 
 ## Step 4: Set the memory overcommit
 
@@ -196,7 +198,6 @@ hyperconverged.hco.kubevirt.io/kubevirt-hyperconverged patched
 ```
 
 Look at the output. `HyperConverged` and `KubeVirt` both read 150. The change needs no node reboot.
-<!-- ev: overcommit-set -->
 
 ## Step 5: Count the VMs that fit with swap and 150 percent overcommit
 
@@ -233,8 +234,6 @@ memory request: 23187510613
 ```
 
 Look at the output. 11 of the 12 pods run, against 7 in step 2, and one stays `Pending` for `Insufficient memory`. Each pod requests 23187510613 bytes, 21.6 GiB: 32 GiB divided by 1.5, plus overhead. The `memory.swap.max` file of the container reads 11699761152 bytes, 10.9 GiB, the swap that this pod may use.
-<!-- ev: density-150 -->
-<!-- ev: swap-limit -->
 
 ## Step 6: Fill the node's memory and read the swap
 
@@ -291,8 +290,9 @@ sno-v5b-host1.sno-v5b.ibmcloud.private   Ready    control-plane,master,worker   
 sno-v5b-host2.sno-v5b.ibmcloud.private   Ready    worker                        119m   v1.36.5
 ```
 
-Look at the output. Before the VMs touched memory the node showed 0 swap used. After 150 seconds the node showed 256826 MiB used, 5991 MiB free and 37 GiB of swap in use. The VM pods account for 36.9 GiB of it. The 11 VMs kept running and the node stayed `Ready`.
-<!-- ev: swap-used -->
+Look at the output. Before the VMs touched memory the node showed 0 swap used. After 150 seconds the node showed 256826 MiB used, 5991 MiB free and 37 GiB of swap in use. The VM pods account for 36.9 GiB of it.
+
+The 11 VMs kept running and the node stayed `Ready`.
 
 ## Clean-up
 
@@ -336,7 +336,6 @@ Error from server (NotFound): namespaces "dens-demo" not found
 ```
 
 Look at the output. The overcommit is back to 100 and the node has no swap and no swap file. The node is `Ready` and the namespace is gone. The `MachineConfig` `90-worker-swap-online` stays: virt-platform-autopilot owns it and had created it before the tutorial.
-<!-- ev: cleanup -->
 
 ## Next steps
 

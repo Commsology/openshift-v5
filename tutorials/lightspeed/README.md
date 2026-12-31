@@ -1,10 +1,9 @@
 # Connect OpenShift Lightspeed to IBM watsonx.ai
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Install the OpenShift Lightspeed operator, connect it to IBM watsonx.ai, ask the assistant about your cluster, and run the update risk assessment.
 
-Time: 30 minutes
+**Time:** 30 minutes
 
 This is part 1 of 2. [Part 2](agent.md) adds the agent that finds a fault and proposes a fix you approve.
 
@@ -20,7 +19,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/lightspeed-chat.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created or changed in this tutorial. Grey labels were already there.
+Bold: created or changed here. Grey: already there.
 
 1. The Lightspeed operator is installed from the `stable` channel in the namespace `openshift-lightspeed` (step 2).
 2. The `OLSConfig` named `cluster` names the watsonx.ai endpoint, the project ID, the secret and the model (step 3).
@@ -43,14 +42,10 @@ The chat can change the cluster, but by default it asks you first. A test with t
 
 The setting behind this is `toolsApprovalConfig` in the `OLSConfig`: `never`, `always`, or `tool_annotations` (ask unless the tool declares itself read-only). This page's `OLSConfig` does not set it, and the operator then applies `tool_annotations`. Red Hat's service spec gives `never` as the default of the service itself ([tools spec](https://github.com/openshift/lightspeed-service/blob/main/.ai/spec/how/tools.md)), so a chat service set up without the operator could behave differently. Setting `never` lets the chat change the cluster with no prompt; that was not tested.
 
-The safety inspection error from step 4 was common in this test: it ended two of three attempts at the label request before any approval, and it also appeared after the approved change had been made. The change still took effect.
+The safety inspection error from step 4 was common in this test. It ended two of three attempts at the label request before any approval. It also appeared after the approved change had been made. The change still took effect.
 
-The agent's safeguards go further: each stage runs in a short-lived pod with permissions granted only for that run, and the default approval policy asks a cluster administrator to approve every stage.
+The agent's safeguards go further: each stage runs in a short-lived pod with permissions granted only for that run. The default approval policy also asks a cluster administrator to approve every stage.
 
-<!-- ev: chat-write-tools -->
-<!-- ev: chat-approval-setting -->
-<!-- ev: approval-defaults -->
-<!-- ev: agent-secret-key -->
 
 ## Terms used in this page
 
@@ -78,7 +73,7 @@ read -rs APITOKEN; oc create secret generic watsonx-credentials -n openshift-lig
 
 The manifest `02-olsconfig-watsonx.yaml` holds the region `eu-de`, the placeholder `<your-watsonx-project-id>` and the model `ibm/granite-4-h-small`. Replace the region and the project ID with yours.
 
-Run the commands from this folder, `tutorials/lightspeed`. Download the files for this tutorial from this page: [openshift-v5-lightspeed.tar.gz](../../openshift-v5-lightspeed.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from this folder, `tutorials/lightspeed`. The files are also in [openshift-v5-lightspeed.tar.gz](../../openshift-v5-lightspeed.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Check the cluster, the catalog and the secret
 
@@ -103,7 +98,6 @@ No updates available. You may still upgrade to a specific release image with --t
 
 Look at the channel list: the operator offers a `stable` channel. Look at the secret line: it lists the key `apitoken`. Look at the last lines: they say whether the cluster has an update available. Part 1 step 5 depends on that answer.
 
-<!-- ev: catalog-channels -->
 
 ## Step 2: Install the operator
 
@@ -133,7 +127,6 @@ NAME                          CREATED AT
 olsconfigs.ols.openshift.io   2026-11-12T10:46:04Z
 ```
 
-<!-- ev: operator-install-modes -->
 
 ## Step 3: Connect watsonx.ai
 
@@ -170,7 +163,6 @@ openshift-mcp-server-6c6b57bf4c-zrlbr                             1/1     Runnin
 
 The `OLSConfig` for `watsonx` needs `projectID`; the resource is rejected without it ([OLSConfig API reference](https://github.com/openshift/lightspeed-operator/blob/main/docs/olsconfig-ols-openshift-io-v1alpha1.adoc)). The key in the secret must be named `apitoken` ([operator README](https://github.com/openshift/lightspeed-operator/blob/main/README.md)).
 
-<!-- ev: watsonx-fields -->
 
 ## Step 4: Ask the assistant about your cluster
 
@@ -186,11 +178,9 @@ The answer said that no pods were unhealthy and listed the nine pods. It took 25
 
 The first time the question was asked, it failed with `Lightspeed stopped the operation because a tool result failed the safety inspection`. Asking the same question again worked. If you see that error, ask again.
 
-<!-- ev: chat-answer -->
 
 What the model sees: the OpenShift MCP server blocks `Secret` and RBAC resources, so their content does not reach the model through it ([operator spec](https://github.com/openshift/lightspeed-operator/blob/main/.ai/spec/what/ocpmcp.md)). Your question, the conversation, and the output of each tool call go to your watsonx.ai endpoint.
 
-<!-- ev: mcp-denied -->
 
 ## Step 5: Run the update risk assessment
 
@@ -202,12 +192,10 @@ Open the update assessment from the cluster settings page.
 
 ![The AI assessment section on the Cluster Settings page. A Cluster health card says Cluster 5.0.1 is up to date and offers the button Precheck your cluster with AI. Below it, a warning says cluster updates are irreversible.](images/ai-assessment.png)
 
-The assessment opens the assistant with a ready-made prompt. The assistant called `resources_get` and `resources_list`, reported `Available=True` and `Degraded=False`, found no blockers and called the cluster upgrade-ready, in about 20 seconds. Red Hat states that the result depends on the model calling the OpenShift MCP tools correctly, and that you should check it against the cluster before you act ([Analyzing update risk and status using AI](https://github.com/openshift/openshift-docs/blob/main/modules/update-assessment-ai.adoc)).
+The assessment opens the assistant with a ready-made prompt. The assistant called `resources_get` and `resources_list`, reported `Available=True` and `Degraded=False`, found no blockers and called the cluster upgrade-ready, in about 20 seconds. Red Hat states that the result depends on the model calling the OpenShift MCP tools correctly. Red Hat also states that you should check it against the cluster before you act ([Analyzing update risk and status using AI](https://github.com/openshift/openshift-docs/blob/main/modules/update-assessment-ai.adoc)).
 
 With no update available, the **Cluster health** card showed `Cluster 5.0.1 - Up to Date` and the button was still offered.
 
-<!-- ev: update-assessment -->
-<!-- ev: update-risk-no-update -->
 
 ## Clean-up
 
@@ -240,7 +228,7 @@ To remove the secret and the namespace too, run `oc delete namespace openshift-l
 
 - [Fix a failing deployment with the OpenShift Lightspeed agent](agent.md).
 - Read the OLSConfig fields: [OLSConfig API reference](https://github.com/openshift/lightspeed-operator/blob/main/docs/olsconfig-ols-openshift-io-v1alpha1.adoc).
-- See more ways to use the chat: IBM Developer's [Deploy and configure Red Hat OpenShift Lightspeed with IBM watsonx Runtime](https://developer.ibm.com/tutorials/deploy-configure-red-hat-openshift-lightspeed/) shows follow-up questions, attaching cluster resources to a question, troubleshooting alerts, and checking watsonx.ai usage. It was written before OpenShift 5 and does not cover the agent, the OpenShift MCP server or the update risk assessment.
+- See more ways to use the chat in IBM Developer's [Deploy and configure Red Hat OpenShift Lightspeed with IBM watsonx Runtime](https://developer.ibm.com/tutorials/deploy-configure-red-hat-openshift-lightspeed/). That tutorial shows follow-up questions, attaching cluster resources to a question, troubleshooting alerts, and checking watsonx.ai usage. It was written before OpenShift 5 and does not cover the agent, the OpenShift MCP server or the update risk assessment.
 
 ## Where these come from
 

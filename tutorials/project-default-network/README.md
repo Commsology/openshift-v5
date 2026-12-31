@@ -1,10 +1,9 @@
 # Set a default network for VMs in OpenShift Virtualization
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Set two namespace annotations so that VMs created in the OpenShift Virtualization 5.0 console join an isolated network, and see that `oc apply` ignores them.
 
-Time: 45 minutes
+**Time:** 45 minutes
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/project-default-network.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels are already there.
+Bold: created on this page. Grey: already there.
 
 1. The two isolated layer2 networks `alpha-net` and `lab-net` are `NetworkAttachmentDefinition` resources in the project. The diagram shows `lab-net`, which two VMs use; no VM uses `alpha-net`.
 2. The four VMs: `vm-plain` is created before the annotation, `vm-default` and `vm-nopod` in the console after it, and `apply-vm` with `oc apply`.
@@ -42,7 +41,7 @@ You need:
 
 The tutorial changes no cluster-wide setting. It creates only the project `default-net-demo`, and the clean-up step deletes it. The VMs never need to be reached from outside, so none of them has a login.
 
-Run the commands from `tutorials/project-default-network`. Download the files for this tutorial from this page: [openshift-v5-project-default-network.tar.gz](../../openshift-v5-project-default-network.tar.gz). Unpack it and run the commands from the folder it makes.
+Run the commands from `tutorials/project-default-network`. The files are also in [openshift-v5-project-default-network.tar.gz](../../openshift-v5-project-default-network.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Create the project and two isolated networks
 
@@ -95,7 +94,7 @@ Look at the `networks` list. With no annotation, the VM has one network named `d
 
 ## Step 3: Set the default network
 
-Set `kubevirt.io/default-network` to `lab-net` on the project. Red Hat documents this annotation: it names the NAD that a new VM gets, and it affects only VMs created afterwards, as described in [Configure project-level default networks](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/virt-vm-configuring-default-network-per-project.adoc). <!-- ev: annotations-documented -->
+Set `kubevirt.io/default-network` to `lab-net` on the project. Red Hat documents this annotation: it names the NAD that a new VM gets, and it affects only VMs created afterwards, as described in [Configure project-level default networks](https://github.com/openshift/openshift-docs/blob/enterprise-5.0/modules/virt-vm-configuring-default-network-per-project.adoc). 
 
 ```sh
 oc annotate namespace default-net-demo kubevirt.io/default-network=lab-net
@@ -203,7 +202,9 @@ virtualmachineinstance.kubevirt.io/apply-vm condition met
 [{"name":"default","pod":{}}]
 ```
 
-Look at the `networks` list. The VM has the `pod` network, so the annotations had no effect on it: both annotations are set on the project, and `apply-vm` still got the pod network. The annotation names appear in the console plugin source code in the `kubevirt-ui` project and not in the KubeVirt source, which is where the API server and its webhooks come from. <!-- ev: console-only-source --> The annotations are a console setting. A manifest that omits `networks` gets the pod network, and a manifest that needs the isolated network names it.
+Look at the `networks` list. The VM has the `pod` network, so the annotations had no effect on it: both annotations are set on the project, and `apply-vm` still got the pod network.
+
+The annotation names appear in the console plugin source code in the `kubevirt-ui` project and not in the KubeVirt source. The KubeVirt source is where the API server and its webhooks come from.  The annotations are a console setting. A manifest that omits `networks` gets the pod network, and a manifest that needs the isolated network names it.
 
 ## Step 8: Read the project's VMs side by side
 
@@ -221,7 +222,11 @@ vm-nopod     lab-net   <none>
 vm-plain     <none>    map[]
 ```
 
-Look at the output. `vm-plain` and `apply-vm` show `map[]` in the `POD` column, which is the pod network, and `<none>` as the NAD name. `vm-default` and `vm-nopod` show `lab-net` and `<none>` in the `POD` column. The quotes around the argument keep zsh from treating `[0]` as a pattern.
+Look at the output.
+
+`vm-plain` and `apply-vm` show `map[]` in the `POD` column, which is the pod network, and `<none>` as the NAD name.
+
+`vm-default` and `vm-nopod` show `lab-net` and `<none>` in the `POD` column. The quotes around the argument keep zsh from treating `[0]` as a pattern.
 
 ## Clean-up
 

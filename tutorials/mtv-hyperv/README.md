@@ -1,10 +1,9 @@
 # Migrate a Hyper-V VM to OpenShift Virtualization with MTV
 
-<!-- evidence: executed where=sno-v5 date=2026-11-13 -->
 
 Use the Migration Toolkit for Virtualization 5.0 Hyper-V provider to cold-migrate a VM from Hyper-V to OpenShift and confirm its data with a checksum.
 
-Time: 1 hour
+**Time:** 1 hour
 
 This is part 2 of 2. Part 1, [Build a Hyper-V host on IBM Cloud VPC as a migration source](host.md), creates the host and the VM `ubuntu-src` that this page migrates.
 
@@ -21,7 +20,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/mtv-hyperv.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels were already there.
+Bold: created on this page. Grey: already there.
 
 1. The SMB CSI driver `smb.csi.k8s.io` on the cluster (step 1).
 2. The provider `hyperv-source` and the `HyperVProviderServer` that the controller creates for it (steps 2 and 3).
@@ -46,12 +45,12 @@ You need:
 - `virtctl` 1.9 or later, `jq` and `envsubst` on your workstation.
 - About 30 GiB free in the `lvms-vg1` thin pool.
 
-The provider has two paths to the host. It runs PowerShell over WinRM on port 5986 with TLS to list VMs, disks and networks. It reads the disks over SMB on port 445 from one share. The migration is a cold migration: virt-v2v converts each disk file from the share and writes it to a PVC. A running VM is stopped for the copy. The provider is a Technology Preview in MTV 2.12.
+The provider has two paths to the host. It runs PowerShell over WinRM on port 5986 with TLS to list VMs, disks and networks. It reads the disks over SMB on port 445 from one share.
 
-<!-- ev: provider-design -->
-<!-- ev: tech-preview -->
+The migration is a cold migration: virt-v2v converts each disk file from the share and writes it to a PVC. A running VM is stopped for the copy. The provider is a Technology Preview in MTV 2.12.
 
-Run the commands from `tutorials/mtv-hyperv`. Download the files for this tutorial from this page: [openshift-v5-mtv-hyperv.tar.gz](../../openshift-v5-mtv-hyperv.tar.gz). Unpack it and run the commands from the folder it makes.
+
+Run the commands from `tutorials/mtv-hyperv`. The files are also in [openshift-v5-mtv-hyperv.tar.gz](../../openshift-v5-mtv-hyperv.tar.gz): unpack it and run from its folder.
 
 ## Step 1: Install the SMB CSI driver
 
@@ -171,7 +170,11 @@ VMMissingGuestIPs=True Guest information on vNICs is missing, cannot preserve st
 Ready=True The migration plan is ready.
 ```
 
-Look at the output. The plan has the condition `Ready=True` and no `Critical` condition. Two non-critical warning conditions are expected. `NetMapPreservingIPsOnPodNetwork` reports that static IPs are not preserved with the pod network. `VMMissingGuestIPs` can stay `True` even when Key-Value Pair Exchange reports `OK`, because the inventory reads the guest addresses later. It does not block the migration.
+Look at the output. The plan has the condition `Ready=True` and no `Critical` condition. Two non-critical warning conditions are expected.
+
+`NetMapPreservingIPsOnPodNetwork` reports that static IPs are not preserved with the pod network.
+
+`VMMissingGuestIPs` can stay `True` even when Key-Value Pair Exchange reports `OK`. The reason is that the inventory reads the guest addresses later. It does not block the migration.
 
 ## Step 6: Run the migration
 
@@ -217,11 +220,19 @@ written on Hyper-V before the migration
 
 Look at the output. The note reads `written on Hyper-V before the migration`, and the two checksums match the value from part 1.
 
-<!-- ev: migration-steps -->
 
 ## Clean-up
 
-Delete the migration objects, the plan's Conversion records (MTV leaves them in `openshift-mtv` after the plan is deleted), the namespace with the migrated VM, the secret, the SMB driver, its CSIDriver object and its operator, and the shell functions. Delete the driver resource before its subscription and CSV, so that the operator can remove the driver. Then check that nothing is left.
+Delete these:
+
+- the migration objects
+- the plan's Conversion records (MTV leaves them in `openshift-mtv` after the plan is deleted)
+- the namespace with the migrated VM
+- the secret
+- the SMB driver, its CSIDriver object and its operator
+- the shell functions
+
+Delete the driver resource before its subscription and CSV, so that the operator can remove the driver. Then check that nothing is left.
 
 ```sh
 oc delete -f migrate/05-migration.yaml --ignore-not-found

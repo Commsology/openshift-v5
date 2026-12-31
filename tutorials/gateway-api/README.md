@@ -1,10 +1,9 @@
 # Route traffic with Gateway API 1.5.1 on OpenShift 5.0
 
-<!-- evidence: executed where=sno-v5 date=2026-11-12 -->
 
 Enable the built-in Gateway API in OpenShift 5.0, then route web traffic to two apps and a VM by header, path and weight, with the new CORS filter.
 
-Time: 45 minutes
+**Time:** 45 minutes
 
 By the end of this tutorial you will have:
 
@@ -18,7 +17,7 @@ By the end of this tutorial you will have:
 
 [Download the diagram](images/gateway-api.drawio.svg) to open and edit it in draw.io.
 
-Bold labels are created on this page; grey labels are already there.
+Bold: created on this page. Grey: already there.
 
 1. The `GatewayClass` `openshift-default` enables Gateway API and installs the Istio control plane.
 2. The `Gateway` `demo-gateway` has one HTTP listener and a `ClusterIP` Service.
@@ -43,11 +42,12 @@ You need:
 - A default storage class that supports VM disk cloning. The VM disk is 30 GiB, thin provisioned.
 - OpenShift Virtualization installed, with the `centos-stream9` boot source in `openshift-virtualization-os-images`.
 
-A bare metal cluster with platform `None` has no cloud load balancer. This tutorial uses one. OpenShift documents MetalLB as the tested way to give a Gateway an address on this kind of cluster, and does not support a `NodePort` instead. This page changes nothing outside the Gateway's own objects: it asks for a `ClusterIP` Service and reaches it from your workstation with `oc port-forward`, which goes through the API server. This is a shortcut for trying the feature and is not a supported production setup.
+A bare metal cluster with platform `None` has no cloud load balancer. This tutorial uses one. OpenShift documents MetalLB as the tested way to give a Gateway an address on this kind of cluster, and does not support a `NodePort` instead.
 
-<!-- ev: no-load-balancer -->
+This page changes nothing outside the Gateway's own objects: it asks for a `ClusterIP` Service and reaches it from your workstation with `oc port-forward`, which goes through the API server. This is a shortcut for trying the feature and is not a supported production setup.
 
-Run the commands from `tutorials/gateway-api`. Download the files for this tutorial from this page: [openshift-v5-gateway-api.tar.gz](../../openshift-v5-gateway-api.tar.gz). Unpack it and run the commands from the folder it makes.
+
+Run the commands from `tutorials/gateway-api`. The files are also in [openshift-v5-gateway-api.tar.gz](../../openshift-v5-gateway-api.tar.gz): unpack it and run from its folder.
 
 Four manifests name a host in the domain `gwapi.apps.<APPS_DOMAIN>`. `<APPS_DOMAIN>` is the cluster's apps domain, the part of the console address after `console-openshift-console.apps.`. Before step 3, replace the apps domain in `02-gateway.yaml`, `05-httproute.yaml`, `06-httproute-split.yaml` and `07-httproute-cors.yaml`, and use the same domain in the `HOST` line of step 6.
 
@@ -72,13 +72,11 @@ router-default-66894fc557-9s4tt   2/2     Running   11 (20h ago)   21h
 
 Look at the first line. The bundle version is `v1.5.1` and the channel is `standard`. The `istio` count is `0`, and `oc get gatewayclass` finds none. Only the router pod runs in `openshift-ingress`.
 
-<!-- ev: crds-1-5-1 -->
 
 ## Step 2: Enable Gateway API
 
 Create the `GatewayClass`. Creating it makes the Ingress Operator install a lightweight Istio control plane in `openshift-ingress`. No Subscription and no Service Mesh operator is involved.
 
-<!-- ev: gatewayclass-installs-istio -->
 
 ```sh
 oc apply -f 01-gatewayclass.yaml
@@ -127,7 +125,9 @@ Look at the `ADDRESS` and `PROGRAMMED` columns. The address is the Service's clu
 
 ## Step 4: Deploy the backends
 
-Create the namespace `gateway-demo`, labelled so the listener accepts its routes. It holds two small web apps, `app-v1` and `app-v2`, and a CentOS Stream 9 VM, `web-vm`. Each answers every request with its own name. The VM's cloud-init starts a web server on port 8080, so the VM needs no login. Each backend has a Service.
+Create the namespace `gateway-demo`, labelled so the listener accepts its routes. It holds two small web apps, `app-v1` and `app-v2`, and a CentOS Stream 9 VM, `web-vm`. Each answers every request with its own name.
+
+The VM's cloud-init starts a web server on port 8080, so the VM needs no login. Each backend has a Service.
 
 ```sh
 oc apply -f 03-apps.yaml
@@ -158,7 +158,11 @@ Look at the `ENDPOINTS` column. Each of the three Services lists one address end
 
 ## Step 5: Create the HTTPRoute
 
-Create a route with three rules, checked in this order: a request with the header `x-version: v2` goes to `app-v2`; a request whose path starts with `/vm` goes to the VM, with `/vm` rewritten to `/`; every other request goes to `app-v1`.
+Create a route with three rules, checked in this order:
+
+1. A request with the header `x-version: v2` goes to `app-v2`.
+2. A request whose path starts with `/vm` goes to the VM, with `/vm` rewritten to `/`.
+3. Every other request goes to `app-v1`.
 
 ```sh
 oc apply -f 05-httproute.yaml
@@ -197,7 +201,6 @@ web-vm
 
 Look at the three lines. The first request returns `app-v1`, the second returns `app-v2` and the third returns `web-vm`: the Gateway sent it to the VM.
 
-<!-- ev: reach-over-port-forward -->
 
 ## Step 7: Split traffic between two apps
 
@@ -221,7 +224,6 @@ Look at the counts. Both names appear, and `app-v1` has about four times as many
 
 Gateway API 1.5 adds a `CORS` filter to `HTTPRoute`. Add it to the last rule so that `https://example.com` may call the route with `GET`, and then send the preflight request a browser sends.
 
-<!-- ev: cors-filter -->
 
 ```sh
 oc apply -f 07-httproute-cors.yaml
@@ -276,7 +278,6 @@ No resources found in openshift-ingress-operator namespace.
 
 Look at the output. Only the router pod and its Service remain in `openshift-ingress`. There is no `GatewayClass`, no Gateway and no volume from the VM. The list of DNS records shows whether the Gateway's record was removed.
 
-<!-- ev: cleanup-uninstalls-istio -->
 
 ## Next steps
 
